@@ -189,7 +189,7 @@ class ProdutoServiceTest {
 
         when(produtoRepository.findById(id)).thenReturn(Optional.of(existente));
         when(produtoRepository.findBySku("SKU-NEW")).thenReturn(Optional.of(existente));
-        when(produtoRepository.save(existente)).thenReturn(existente);
+        when(produtoRepository.saveAndFlush(existente)).thenReturn(existente);
 
         ProdutoResponse response = produtoService.atualizar(id, request);
 
@@ -220,7 +220,7 @@ class ProdutoServiceTest {
         assertThatThrownBy(() -> produtoService.atualizar(id, request))
                 .isInstanceOf(ConflitoException.class);
 
-        verify(produtoRepository, never()).save(any());
+        verify(produtoRepository, never()).saveAndFlush(any());
     }
 
     @Test

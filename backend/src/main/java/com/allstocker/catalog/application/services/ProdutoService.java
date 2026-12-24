@@ -100,7 +100,7 @@ public class ProdutoService {
             produto.setAtivo(request.ativo());
         }
 
-        Produto salvo = produtoRepository.save(produto);
+        Produto salvo = produtoRepository.saveAndFlush(produto);
         return ProdutoResponse.from(salvo);
     }
 
