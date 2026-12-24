@@ -154,6 +154,8 @@ public class ProdutoService {
         produto.setUnidade(request.unidade().trim());
         produto.setCategoria(categoria);
         produto.setPrecoVenda(request.precoVenda());
-        produto.setEstoqueMinimo(request.estoqueMinimo());
+        if (request.estoqueMinimo() != null) {
+            produto.setEstoqueMinimo(request.estoqueMinimo());
+        }
     }
 }
