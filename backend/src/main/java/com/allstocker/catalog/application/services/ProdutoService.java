@@ -31,17 +31,8 @@ public class ProdutoService {
 
         Page<Produto> pagina;
         if (termo != null && categoriaId != null) {
-            pagina = produtoRepository.findByCategoriaId(categoriaId, pageable)
-                    .map(produto -> produto);
-            String termoLower = termo.toLowerCase();
-            List<ProdutoResponse> filtrados = pagina.getContent().stream()
-                    .filter(p -> p.getNome() != null && p.getNome().toLowerCase().contains(termoLower))
-                    .map(ProdutoResponse::from)
-                    .toList();
-            return new org.springframework.data.domain.PageImpl<>(filtrados, pageable, filtrados.size());
-        }
-
-        if (termo != null) {
+            pagina = produtoRepository.findByCategoriaIdAndNomeContainingIgnoreCase(categoriaId, termo, pageable);
+        } else if (termo != null) {
             pagina = produtoRepository.findByNomeContainingIgnoreCase(termo, pageable);
         } else if (categoriaId != null) {
             pagina = produtoRepository.findByCategoriaId(categoriaId, pageable);

@@ -90,15 +90,15 @@ class ProdutoServiceTest {
         UUID categoriaId = UUID.randomUUID();
         Pageable pageable = PageRequest.of(0, 10);
         Produto p1 = criarProduto(UUID.randomUUID(), "SKU-1", "Coca-Cola 2L", true);
-        Produto p2 = criarProduto(UUID.randomUUID(), "SKU-2", "Guaraná 2L", true);
 
-        when(produtoRepository.findByCategoriaId(categoriaId, pageable))
-                .thenReturn(new PageImpl<>(List.of(p1, p2)));
+        when(produtoRepository.findByCategoriaIdAndNomeContainingIgnoreCase(categoriaId, "coca", pageable))
+                .thenReturn(new PageImpl<>(List.of(p1)));
 
         Page<ProdutoResponse> resultado = produtoService.listar("coca", categoriaId, pageable);
 
         assertThat(resultado.getContent()).hasSize(1);
         assertThat(resultado.getContent().getFirst().sku()).isEqualTo("SKU-1");
+        verify(produtoRepository).findByCategoriaIdAndNomeContainingIgnoreCase(categoriaId, "coca", pageable);
     }
 
     @Test
