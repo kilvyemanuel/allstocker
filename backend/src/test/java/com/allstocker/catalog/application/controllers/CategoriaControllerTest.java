@@ -1,6 +1,5 @@
-package com.allstocker.catalog.apllication.controllers;
+package com.allstocker.catalog.application.controllers;
 
-import com.allstocker.catalog.application.controllers.CategoriaController;
 import com.allstocker.catalog.application.dtos.CategoriaRequest;
 import com.allstocker.catalog.application.dtos.CategoriaResponse;
 import com.allstocker.catalog.application.services.CategoriaService;
