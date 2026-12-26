@@ -1,4 +1,4 @@
-package com.allstocker.shared;
+package com.allstocker.shared.exception;
 
 public class NaoEncontradoException extends RuntimeException {
     public NaoEncontradoException(String message) {

@@ -1,4 +1,4 @@
-package com.allstocker.shared;
+package com.allstocker.shared.exception;
 
 public class ConflitoException extends RuntimeException {
     public ConflitoException(String message) {

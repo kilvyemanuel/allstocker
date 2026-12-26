@@ -1,4 +1,4 @@
-package com.allstocker.shared;
+package com.allstocker.shared.security;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;

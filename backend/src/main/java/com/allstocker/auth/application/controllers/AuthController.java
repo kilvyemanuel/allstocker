@@ -4,7 +4,7 @@ import com.allstocker.auth.application.dtos.LoginRequest;
 import com.allstocker.auth.application.dtos.TokenResponse;
 import com.allstocker.auth.application.dtos.Tokens;
 import com.allstocker.auth.application.services.AuthService;
-import com.allstocker.shared.AppProperties;
+import com.allstocker.shared.config.AppProperties;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;

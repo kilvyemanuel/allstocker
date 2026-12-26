@@ -4,7 +4,7 @@ import com.allstocker.auth.domain.entities.RefreshToken;
 import com.allstocker.auth.domain.entities.Usuario;
 import com.allstocker.auth.domain.enums.Perfil;
 import com.allstocker.auth.infrastructure.repositories.RefreshTokenRepository;
-import com.allstocker.shared.AppProperties;
+import com.allstocker.shared.config.AppProperties;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -3,7 +3,7 @@ package com.allstocker.auth.application.services;
 import com.allstocker.auth.domain.entities.RefreshToken;
 import com.allstocker.auth.domain.entities.Usuario;
 import com.allstocker.auth.infrastructure.repositories.RefreshTokenRepository;
-import com.allstocker.shared.AppProperties;
+import com.allstocker.shared.config.AppProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
