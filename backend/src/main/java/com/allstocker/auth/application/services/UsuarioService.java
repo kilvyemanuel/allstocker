@@ -5,10 +5,15 @@ import com.allstocker.auth.application.dtos.UsuarioResponse;
 import com.allstocker.auth.domain.entities.Usuario;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
 import com.allstocker.shared.exception.ConflitoException;
-import jakarta.transaction.Transactional;
+import com.allstocker.shared.exception.NaoEncontradoException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +29,21 @@ public class UsuarioService {
                 passwordEncoder.encode(req.senha()), req.perfil());
 
         return UsuarioResponse.de(usuarioRepository.save(usuario));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<UsuarioResponse> listarUsuarios(Pageable pageable) {
+        return usuarioRepository.findAll(pageable).map(UsuarioResponse::de);
+    }
+
+    @Transactional(readOnly = true)
+    public UsuarioResponse buscarUsuario(UUID id) {
+        return UsuarioResponse.de(obterUsuario(id));
+    }
+
+    public Usuario obterUsuario(UUID id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new NaoEncontradoException("Usuário não encontrado"));
     }
 
     private void validarEmailLivre(String email) {

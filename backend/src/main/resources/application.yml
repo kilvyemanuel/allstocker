@@ -9,6 +9,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  data:
+    web:
+      pageable:
+        serialization-mode: via-dto
 app:
   admin:
     email: ${ADMIN_EMAIL:}
