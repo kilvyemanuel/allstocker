@@ -3,6 +3,9 @@ package com.allstocker.shared;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -31,6 +34,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(RegraDeNegocioException.class)
     ProblemDetail regraDeNegocio(RegraDeNegocioException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ProblemDetail naoAutenticado(AuthenticationException e) {
+        var detalhe = e instanceof BadCredentialsException
+                ? e.getMessage() : "Token ausente ou inválido";
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detalhe);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail naoAutorizado(AccessDeniedException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Acesso negado");
     }
 
     @Override
