@@ -1,4 +1,4 @@
-package com.allstocker.shared;
+package com.allstocker.shared.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;

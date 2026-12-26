@@ -1,5 +1,6 @@
-package com.allstocker.shared;
+package com.allstocker.shared.security;
 
+import com.allstocker.shared.config.AppProperties;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

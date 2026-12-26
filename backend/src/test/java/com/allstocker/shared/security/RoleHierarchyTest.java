@@ -1,4 +1,4 @@
-package com.allstocker.shared;
+package com.allstocker.shared.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

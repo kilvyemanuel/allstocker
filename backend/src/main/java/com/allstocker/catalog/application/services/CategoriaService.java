@@ -5,8 +5,8 @@ import com.allstocker.catalog.application.dtos.CategoriaRequest;
 import com.allstocker.catalog.application.dtos.CategoriaResponse;
 import com.allstocker.catalog.domain.entities.Categoria;
 import com.allstocker.catalog.infrastructure.repositories.CategoriaRepository;
-import com.allstocker.shared.ConflitoException;
-import com.allstocker.shared.NaoEncontradoException;
+import com.allstocker.shared.exception.ConflitoException;
+import com.allstocker.shared.exception.NaoEncontradoException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

@@ -1,4 +1,4 @@
-package com.allstocker.shared;
+package com.allstocker.shared.exception;
 
 public class RegraDeNegocioException extends RuntimeException {
     public RegraDeNegocioException(String message) {

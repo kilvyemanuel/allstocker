@@ -5,9 +5,9 @@ import com.allstocker.catalog.application.dtos.ProdutoResponse;
 import com.allstocker.catalog.domain.entities.Categoria;
 import com.allstocker.catalog.domain.entities.Produto;
 import com.allstocker.catalog.infrastructure.repositories.ProdutoRepository;
-import com.allstocker.shared.ConflitoException;
-import com.allstocker.shared.NaoEncontradoException;
-import com.allstocker.shared.RegraDeNegocioException;
+import com.allstocker.shared.exception.ConflitoException;
+import com.allstocker.shared.exception.NaoEncontradoException;
+import com.allstocker.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.UUID;
 
 @RequiredArgsConstructor

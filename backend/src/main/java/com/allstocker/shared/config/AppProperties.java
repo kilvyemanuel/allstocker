@@ -1,4 +1,4 @@
-package com.allstocker.shared;
+package com.allstocker.shared.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
