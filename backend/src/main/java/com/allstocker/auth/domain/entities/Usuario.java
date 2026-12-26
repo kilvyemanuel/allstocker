@@ -47,6 +47,13 @@ public class Usuario {
         return usuario;
     }
 
+    public void atualizar(String nome, String email, Perfil perfil, boolean ativo) {
+        this.nome = nome;
+        this.email = normalizar(email);
+        this.perfil = perfil;
+        this.ativo = ativo;
+    }
+
     public static String normalizar(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

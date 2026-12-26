@@ -2,7 +2,9 @@ package com.allstocker.auth.application.services;
 
 import com.allstocker.auth.application.dtos.UsuarioRequest;
 import com.allstocker.auth.application.dtos.UsuarioResponse;
+import com.allstocker.auth.application.dtos.UsuarioUpdateRequest;
 import com.allstocker.auth.domain.entities.Usuario;
+import com.allstocker.auth.domain.enums.Perfil;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
 import com.allstocker.shared.exception.ConflitoException;
 import com.allstocker.shared.exception.NaoEncontradoException;
@@ -39,6 +41,19 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public UsuarioResponse buscarUsuario(UUID id) {
         return UsuarioResponse.de(obterUsuario(id));
+    }
+
+    @Transactional
+    public UsuarioResponse atualizarUsuario(UUID id, UsuarioUpdateRequest req, UUID adminId) {
+        var usuario = obterUsuario(id);
+        if (id.equals(adminId) && (req.perfil() != usuario.getPerfil() || !req.ativo()))
+            throw new ConflitoException("Você não pode alterar o próprio perfil nem se desativar");
+
+        if (!usuario.getEmail().equals(Usuario.normalizar(req.email())))
+            validarEmailLivre(req.email());
+
+        usuario.atualizar(req.nome(), req.email(), req.perfil(), req.ativo());
+        return UsuarioResponse.de(usuario);
     }
 
     public Usuario obterUsuario(UUID id) {

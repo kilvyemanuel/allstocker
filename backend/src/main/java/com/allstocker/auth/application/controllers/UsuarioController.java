@@ -2,6 +2,7 @@ package com.allstocker.auth.application.controllers;
 
 import com.allstocker.auth.application.dtos.UsuarioRequest;
 import com.allstocker.auth.application.dtos.UsuarioResponse;
+import com.allstocker.auth.application.dtos.UsuarioUpdateRequest;
 import com.allstocker.auth.application.services.UsuarioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -46,5 +47,13 @@ public class UsuarioController {
     @GetMapping("/{id}")
     public UsuarioResponse buscarUsuario(@PathVariable UUID id) {
         return usuarioService.buscarUsuario(id);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{id}")
+    public UsuarioResponse atualizarUsuario(@PathVariable UUID id,
+                                            @Valid @RequestBody UsuarioUpdateRequest req,
+                                            @AuthenticationPrincipal Jwt jwt) {
+        return usuarioService.atualizarUsuario(id, req, UUID.fromString(jwt.getSubject()));
     }
 }
