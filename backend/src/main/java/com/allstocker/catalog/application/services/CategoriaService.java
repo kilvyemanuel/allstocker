@@ -16,7 +16,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Service
 public class CategoriaService {
-    public final CategoriaRepository categoriaRepository;
+    private final CategoriaRepository categoriaRepository;
 
     public CategoriaResponse criarCategoria(CategoriaRequest categoriaRequest){
         String nomeNormalizado = categoriaRequest.nome().trim();
