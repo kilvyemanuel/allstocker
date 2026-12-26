@@ -22,11 +22,10 @@ public class CategoriaController {
     @PreAuthorize("hasRole('ESTOQUISTA')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CategoriaResponse criarConta(@RequestBody @Valid CategoriaRequest categoriaRequest){
+    public CategoriaResponse criarCategoria(@RequestBody @Valid CategoriaRequest categoriaRequest){
         return categoriaService.criarCategoria(categoriaRequest);
     }
 
-    @PreAuthorize("hasRole('ESTOQUISTA')")
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     public List<CategoriaResponse> listarCategorias(){
@@ -36,8 +35,8 @@ public class CategoriaController {
     @PreAuthorize("hasRole('ESTOQUISTA')")
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public CategoriaResponse atualizarCategoria(@PathVariable UUID id, @RequestBody @Valid CategoriaRequest categoriaRequest){
+    public CategoriaResponse atualizarCategoria(@PathVariable UUID id,
+                                                @RequestBody @Valid CategoriaRequest categoriaRequest){
         return categoriaService.atualizarCategoria(id, categoriaRequest);
     }
-
 }

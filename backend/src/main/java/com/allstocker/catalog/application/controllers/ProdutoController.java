@@ -29,7 +29,6 @@ public class ProdutoController {
 
     private final ProdutoService produtoService;
 
-    @PreAuthorize("hasRole('ESTOQUISTA')")
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     public Page<ProdutoResponse> listar(
@@ -40,7 +39,6 @@ public class ProdutoController {
         return produtoService.listar(busca, categoriaId, pageable);
     }
 
-    @PreAuthorize("hasRole('ESTOQUISTA')")
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ProdutoResponse buscar(@PathVariable UUID id) {
