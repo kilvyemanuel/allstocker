@@ -4,10 +4,10 @@ import com.allstocker.auth.application.dtos.UsuarioRequest;
 import com.allstocker.auth.application.dtos.UsuarioResponse;
 import com.allstocker.auth.application.dtos.UsuarioUpdateRequest;
 import com.allstocker.auth.domain.entities.Usuario;
-import com.allstocker.auth.domain.enums.Perfil;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
 import com.allstocker.shared.exception.ConflitoException;
 import com.allstocker.shared.exception.NaoEncontradoException;
+import com.allstocker.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,13 +47,21 @@ public class UsuarioService {
     public UsuarioResponse atualizarUsuario(UUID id, UsuarioUpdateRequest req, UUID adminId) {
         var usuario = obterUsuario(id);
         if (id.equals(adminId) && (req.perfil() != usuario.getPerfil() || !req.ativo()))
-            throw new ConflitoException("Você não pode alterar o próprio perfil nem se desativar");
+            throw new RegraDeNegocioException("Você não pode alterar o próprio perfil nem se desativar");
 
         if (!usuario.getEmail().equals(Usuario.normalizar(req.email())))
             validarEmailLivre(req.email());
 
         usuario.atualizar(req.nome(), req.email(), req.perfil(), req.ativo());
         return UsuarioResponse.de(usuario);
+    }
+
+    @Transactional
+    public void desativarUsuario(UUID id, UUID adminId) {
+        if (id.equals(adminId))
+            throw new RegraDeNegocioException("Você não pode desativar a própria conta");
+
+        obterUsuario(id).desativar();
     }
 
     public Usuario obterUsuario(UUID id) {

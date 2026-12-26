@@ -54,6 +54,10 @@ public class Usuario {
         this.ativo = ativo;
     }
 
+    public void desativar() {
+        this.ativo = false;
+    }
+
     public static String normalizar(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }

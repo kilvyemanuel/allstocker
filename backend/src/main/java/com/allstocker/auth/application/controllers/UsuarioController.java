@@ -56,4 +56,12 @@ public class UsuarioController {
                                             @AuthenticationPrincipal Jwt jwt) {
         return usuarioService.atualizarUsuario(id, req, UUID.fromString(jwt.getSubject()));
     }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> desativarUsuario(@PathVariable UUID id,
+                                                 @AuthenticationPrincipal Jwt jwt) {
+        usuarioService.desativarUsuario(id, UUID.fromString(jwt.getSubject()));
+        return ResponseEntity.noContent().build();
+    }
 }
