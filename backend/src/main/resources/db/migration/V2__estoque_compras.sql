@@ -16,7 +16,7 @@ CREATE TABLE movimentacao_estoque(
 CREATE TABLE compra(
     id UUID PRIMARY KEY,
     fornecedor_id UUID REFERENCES fornecedor(id) NOT NULL,
-    data DATE NOT NULL DEFAULT CURRENT_DATE,
+    data DATE NOT NULL,
     total NUMERIC(12, 2) NOT NULL
         CHECK (total >= 0),
     status VARCHAR(20) NOT NULL
