@@ -5,7 +5,9 @@ import { useNavigate } from 'react-router'
 
 
 import logo from '../../assets/logo.png'
-import '@fontsource/manrope'
+import '@fontsource/manrope/400.css'
+import '@fontsource/manrope/600.css'
+import '@fontsource/manrope/700.css'
 import "@fontsource/manrope";
 
 export default function LoginPage() {
