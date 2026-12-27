@@ -11,6 +11,8 @@ import com.allstocker.shared.exception.ConflitoException;
 import com.allstocker.shared.exception.NaoEncontradoException;
 import com.allstocker.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +43,15 @@ public class EstoqueService {
 
         var origem = new Origem("AJUSTE", null, usuarioId, req.motivo().trim());
         return MovimentacaoResponse.de(registrar(produto, diferenca, origem));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<MovimentacaoResponse> extrato(UUID produtoId, Pageable pageable) {
+        if (!produtoRepository.existsById(produtoId))
+            throw new NaoEncontradoException("Produto não encontrado");
+
+        return movimentacaoRepository.findByProdutoId(produtoId, pageable)
+                .map(MovimentacaoResponse::de);
     }
 
     private Produto travar(UUID id) {
