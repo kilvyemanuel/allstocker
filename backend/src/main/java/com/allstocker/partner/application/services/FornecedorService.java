@@ -4,13 +4,13 @@ import com.allstocker.partner.application.dtos.FornecedorRequest;
 import com.allstocker.partner.application.dtos.FornecedorResponse;
 import com.allstocker.partner.domain.entities.Fornecedor;
 import com.allstocker.partner.infrastructure.repositories.FornecedorRepository;
+import com.allstocker.shared.ConflitoException;
+import com.allstocker.shared.NaoEncontradoException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -42,10 +42,7 @@ public class FornecedorService {
     @Transactional
     public FornecedorResponse criar(FornecedorRequest request){
         if (fornecedorRepository.existsByDocumento(request.documento())){
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Já existe um fornecedor com esse documento"
-            );
+            throw new ConflitoException("Já existe um fornecedor com esse documento");
         }
         Fornecedor fornecedor = new Fornecedor();
         fornecedor.setNome(request.nome());
@@ -68,10 +65,7 @@ public class FornecedorService {
                         id
                 );
         if (documentoPertenceOutroFornecedor) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Esse documento já pertence a outro fornecedor"
-            );
+            throw new ConflitoException("Esse documento já pertence a outro fornecedor");
         }
 
         fornecedor.setNome(request.nome());
