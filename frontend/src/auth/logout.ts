@@ -5,7 +5,7 @@ export async function logout(): Promise<void> {
 
     const resposta = await requisicao('/auth/logout', 'POST')
 
-    if (!resposta.ok) {
+    if (!resposta.ok && resposta.status !== 401) {
         throw new Error('Não foi possível encerrar a sessão')
     }
 
