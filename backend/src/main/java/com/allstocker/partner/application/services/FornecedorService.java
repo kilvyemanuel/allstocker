@@ -23,10 +23,7 @@ public class FornecedorService {
 
     private Fornecedor buscarEntidade(UUID id) {
         return fornecedorRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Cliente não encontrado"
-                ));
+                .orElseThrow(() -> new NaoEncontradoException("Fornecedor não encontrado"));
     }
 
     @Transactional(readOnly = true)
