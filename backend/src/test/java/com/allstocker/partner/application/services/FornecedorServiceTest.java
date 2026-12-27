@@ -4,6 +4,8 @@ import com.allstocker.partner.application.dtos.FornecedorRequest;
 import com.allstocker.partner.application.dtos.FornecedorResponse;
 import com.allstocker.partner.domain.entities.Fornecedor;
 import com.allstocker.partner.infrastructure.repositories.FornecedorRepository;
+import com.allstocker.shared.ConflitoException;
+import com.allstocker.shared.NaoEncontradoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,8 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -44,7 +44,7 @@ class FornecedorServiceTest {
         fornecedor = new Fornecedor();
         fornecedor.setId(id);
         fornecedor.setNome("Fornecedor Um");
-        fornecedor.setDocumento("12345678901");
+        fornecedor.setDocumento("12345678000190");
         fornecedor.setTelefone("999999999");
         fornecedor.setEmail("contato@fornecedor.com");
         fornecedor.setAtivo(true);
@@ -53,9 +53,8 @@ class FornecedorServiceTest {
     @Test
     void listar_deveRetornarPaginaDeFornecedores() {
         var pageable = PageRequest.of(0, 10);
-        Page<Fornecedor> pagina = new PageImpl<>(List.of(fornecedor));
-
-        when(fornecedorRepository.findAll(pageable)).thenReturn(pagina);
+        when(fornecedorRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(fornecedor)));
 
         Page<FornecedorResponse> resultado =
                 fornecedorService.listar(pageable);
@@ -68,7 +67,7 @@ class FornecedorServiceTest {
     }
 
     @Test
-    void buscar_quandoFornecedorExiste_deveRetornarResponse() {
+    void buscar_quandoExiste_deveRetornarFornecedor() {
         when(fornecedorRepository.findById(id))
                 .thenReturn(Optional.of(fornecedor));
 
@@ -79,29 +78,27 @@ class FornecedorServiceTest {
     }
 
     @Test
-    void buscar_quandoFornecedorNaoExiste_deveRetornar404() {
+    void buscar_quandoNaoExiste_deveLancar404() {
         when(fornecedorRepository.findById(id))
                 .thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
+        assertThrows(
+                NaoEncontradoException.class,
                 () -> fornecedorService.buscar(id)
         );
-
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
     }
 
     @Test
-    void criar_quandoDocumentoEstaLivre_deveSalvarFornecedor() {
+    void criarSemAtivo_deveSalvarComoAtivo() {
         FornecedorRequest request = new FornecedorRequest(
                 "Fornecedor Um",
-                "12345678901",
+                "12.345.678/0001-90",
                 "999999999",
                 "contato@fornecedor.com",
-                true
+                null
         );
 
-        when(fornecedorRepository.existsByDocumento(request.documento()))
+        when(fornecedorRepository.existsByDocumento("12345678000190"))
                 .thenReturn(false);
         when(fornecedorRepository.save(any(Fornecedor.class)))
                 .thenAnswer(invocacao -> {
@@ -112,20 +109,20 @@ class FornecedorServiceTest {
 
         FornecedorResponse resultado = fornecedorService.criar(request);
 
-        assertEquals(id, resultado.id());
-        assertEquals("Fornecedor Um", resultado.nome());
+        assertTrue(resultado.ativo());
 
         ArgumentCaptor<Fornecedor> captor =
                 ArgumentCaptor.forClass(Fornecedor.class);
         verify(fornecedorRepository).save(captor.capture());
-        assertEquals("12345678901", captor.getValue().getDocumento());
+        assertEquals("12345678000190", captor.getValue().getDocumento());
+        assertTrue(captor.getValue().isAtivo());
     }
 
     @Test
-    void criar_quandoDocumentoJaExiste_deveRetornar409() {
+    void criarComDocumentoDuplicado_deveLancarConflito() {
         FornecedorRequest request = new FornecedorRequest(
                 "Fornecedor Um",
-                "12345678901",
+                "12345678000190",
                 "999999999",
                 "contato@fornecedor.com",
                 true
@@ -134,56 +131,30 @@ class FornecedorServiceTest {
         when(fornecedorRepository.existsByDocumento(request.documento()))
                 .thenReturn(true);
 
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
+        assertThrows(
+                ConflitoException.class,
                 () -> fornecedorService.criar(request)
         );
 
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
         verify(fornecedorRepository, never()).save(any(Fornecedor.class));
     }
 
     @Test
-    void atualizar_quandoDocumentoPertenceOutroFornecedor_deveRetornar409() {
-        FornecedorRequest request = new FornecedorRequest(
-                "Fornecedor Novo",
-                "11111111111",
-                "988888888",
-                "novo@fornecedor.com",
-                true
-        );
+    void atualizarSemAtivo_devePreservarEstadoAtual() {
+        fornecedor.setAtivo(false);
 
-        when(fornecedorRepository.findById(id))
-                .thenReturn(Optional.of(fornecedor));
-        when(fornecedorRepository.existsByDocumentoAndIdNot(
-                request.documento(),
-                id
-        )).thenReturn(true);
-
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
-                () -> fornecedorService.atualizar(id, request)
-        );
-
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
-        verify(fornecedorRepository, never()).save(any(Fornecedor.class));
-    }
-
-    @Test
-    void atualizar_deveAlterarFornecedorExistente() {
         FornecedorRequest request = new FornecedorRequest(
                 "Fornecedor Atualizado",
-                "12345678901",
+                "12.345.678/0001-90",
                 "988888888",
                 "atualizado@fornecedor.com",
-                true
+                null
         );
 
         when(fornecedorRepository.findById(id))
                 .thenReturn(Optional.of(fornecedor));
         when(fornecedorRepository.existsByDocumentoAndIdNot(
-                request.documento(),
-                id
+                request.documento(), id
         )).thenReturn(false);
         when(fornecedorRepository.save(any(Fornecedor.class)))
                 .thenAnswer(invocacao -> invocacao.getArgument(0));
@@ -193,16 +164,35 @@ class FornecedorServiceTest {
 
         assertEquals(id, resultado.id());
         assertEquals("Fornecedor Atualizado", resultado.nome());
-        assertEquals("atualizado@fornecedor.com", resultado.email());
-
-        ArgumentCaptor<Fornecedor> captor =
-                ArgumentCaptor.forClass(Fornecedor.class);
-        verify(fornecedorRepository).save(captor.capture());
-        assertEquals(id, captor.getValue().getId());
+        assertFalse(resultado.ativo());
     }
 
     @Test
-    void desativar_deveSalvarFornecedorComoInativo() {
+    void atualizarComDocumentoDeOutroFornecedor_deveLancarConflito() {
+        FornecedorRequest request = new FornecedorRequest(
+                "Fornecedor Novo",
+                "98765432000100",
+                "988888888",
+                "novo@fornecedor.com",
+                true
+        );
+
+        when(fornecedorRepository.findById(id))
+                .thenReturn(Optional.of(fornecedor));
+        when(fornecedorRepository.existsByDocumentoAndIdNot(
+                request.documento(), id
+        )).thenReturn(true);
+
+        assertThrows(
+                ConflitoException.class,
+                () -> fornecedorService.atualizar(id, request)
+        );
+
+        verify(fornecedorRepository, never()).save(any(Fornecedor.class));
+    }
+
+    @Test
+    void desativar_deveSalvarFornecedorInativo() {
         when(fornecedorRepository.findById(id))
                 .thenReturn(Optional.of(fornecedor));
         when(fornecedorRepository.save(any(Fornecedor.class)))

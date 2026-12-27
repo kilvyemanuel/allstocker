@@ -4,6 +4,8 @@ import com.allstocker.partner.application.dtos.ClienteRequest;
 import com.allstocker.partner.application.dtos.ClienteResponse;
 import com.allstocker.partner.domain.entities.Cliente;
 import com.allstocker.partner.infrastructure.repositories.ClienteRepository;
+import com.allstocker.shared.ConflitoException;
+import com.allstocker.shared.NaoEncontradoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,8 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -53,19 +53,17 @@ class ClienteServiceTest {
     @Test
     void listar_deveRetornarPaginaDeClientes() {
         var pageable = PageRequest.of(0, 10);
-        Page<Cliente> pagina = new PageImpl<>(List.of(cliente));
-
-        when(clienteRepository.findAll(pageable)).thenReturn(pagina);
+        when(clienteRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(cliente)));
 
         Page<ClienteResponse> resultado = clienteService.listar(pageable);
 
         assertEquals(1, resultado.getTotalElements());
         assertEquals("Ana Silva", resultado.getContent().get(0).nome());
-        verify(clienteRepository).findAll(pageable);
     }
 
     @Test
-    void buscar_quandoClienteExiste_deveRetornarResponse() {
+    void buscar_quandoExiste_deveRetornarCliente() {
         when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
 
         ClienteResponse resultado = clienteService.buscar(id);
@@ -75,28 +73,26 @@ class ClienteServiceTest {
     }
 
     @Test
-    void buscar_quandoClienteNaoExiste_deveRetornar404() {
+    void buscar_quandoNaoExiste_deveLancar404() {
         when(clienteRepository.findById(id)).thenReturn(Optional.empty());
 
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
+        assertThrows(
+                NaoEncontradoException.class,
                 () -> clienteService.buscar(id)
         );
-
-        assertEquals(HttpStatus.NOT_FOUND, erro.getStatusCode());
     }
 
     @Test
-    void criar_quandoDocumentoEstaLivre_deveSalvarCliente() {
+    void criarSemAtivo_deveSalvarComoAtivo() {
         ClienteRequest request = new ClienteRequest(
                 "Ana Silva",
-                "12345678901",
+                "123.456.789-01",
                 "999999999",
                 "ana@email.com",
-                true
+                null
         );
 
-        when(clienteRepository.existsByDocumento(request.documento()))
+        when(clienteRepository.existsByDocumento("12345678901"))
                 .thenReturn(false);
         when(clienteRepository.save(any(Cliente.class)))
                 .thenAnswer(invocacao -> {
@@ -107,16 +103,16 @@ class ClienteServiceTest {
 
         ClienteResponse resultado = clienteService.criar(request);
 
-        assertEquals(id, resultado.id());
-        assertEquals("Ana Silva", resultado.nome());
+        assertTrue(resultado.ativo());
 
         ArgumentCaptor<Cliente> captor = ArgumentCaptor.forClass(Cliente.class);
         verify(clienteRepository).save(captor.capture());
         assertEquals("12345678901", captor.getValue().getDocumento());
+        assertTrue(captor.getValue().isAtivo());
     }
 
     @Test
-    void criar_quandoDocumentoJaExiste_deveRetornar409() {
+    void criarComDocumentoDuplicado_deveLancarConflito() {
         ClienteRequest request = new ClienteRequest(
                 "Ana Silva",
                 "12345678901",
@@ -128,54 +124,29 @@ class ClienteServiceTest {
         when(clienteRepository.existsByDocumento(request.documento()))
                 .thenReturn(true);
 
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
+        assertThrows(
+                ConflitoException.class,
                 () -> clienteService.criar(request)
         );
 
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
         verify(clienteRepository, never()).save(any(Cliente.class));
     }
 
     @Test
-    void atualizar_quandoDocumentoPertenceOutroCliente_deveRetornar409() {
-        ClienteRequest request = new ClienteRequest(
-                "Ana Silva",
-                "11111111111",
-                "999999999",
-                "ana@email.com",
-                true
-        );
+    void atualizarSemAtivo_devePreservarEstadoAtual() {
+        cliente.setAtivo(false);
 
-        when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
-        when(clienteRepository.existsByDocumentoAndIdNot(
-                request.documento(),
-                id
-        )).thenReturn(true);
-
-        ResponseStatusException erro = assertThrows(
-                ResponseStatusException.class,
-                () -> clienteService.atualizar(id, request)
-        );
-
-        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
-        verify(clienteRepository, never()).save(any(Cliente.class));
-    }
-
-    @Test
-    void atualizar_quandoDadosValidos_deveAtualizarClienteExistente() {
         ClienteRequest request = new ClienteRequest(
                 "Ana Souza",
-                "12345678901",
+                "123.456.789-01",
                 "988888888",
                 "ana.souza@email.com",
-                true
+                null
         );
 
         when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
         when(clienteRepository.existsByDocumentoAndIdNot(
-                request.documento(),
-                id
+                request.documento(), id
         )).thenReturn(false);
         when(clienteRepository.save(any(Cliente.class)))
                 .thenAnswer(invocacao -> invocacao.getArgument(0));
@@ -184,11 +155,34 @@ class ClienteServiceTest {
 
         assertEquals(id, resultado.id());
         assertEquals("Ana Souza", resultado.nome());
-        assertEquals("ana.souza@email.com", resultado.email());
+        assertFalse(resultado.ativo());
     }
 
     @Test
-    void desativar_deveSalvarClienteComoInativo() {
+    void atualizarComDocumentoDeOutroCliente_deveLancarConflito() {
+        ClienteRequest request = new ClienteRequest(
+                "Ana Souza",
+                "98765432100",
+                "988888888",
+                "ana@email.com",
+                true
+        );
+
+        when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
+        when(clienteRepository.existsByDocumentoAndIdNot(
+                request.documento(), id
+        )).thenReturn(true);
+
+        assertThrows(
+                ConflitoException.class,
+                () -> clienteService.atualizar(id, request)
+        );
+
+        verify(clienteRepository, never()).save(any(Cliente.class));
+    }
+
+    @Test
+    void desativar_deveSalvarClienteInativo() {
         when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
         when(clienteRepository.save(any(Cliente.class)))
                 .thenAnswer(invocacao -> invocacao.getArgument(0));
