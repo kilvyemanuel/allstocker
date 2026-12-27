@@ -46,7 +46,7 @@ public class ClienteService {
         cliente.setDocumento(request.documento());
         cliente.setTelefone(request.telefone());
         cliente.setEmail(request.email());
-        cliente.setAtivo(request.ativo());
+        cliente.setAtivo(request.ativo() == null || request.ativo());
 
         Cliente clienteSalvo = clienteRepository.save(cliente);
 

@@ -4,7 +4,7 @@ import com.allstocker.partner.domain.entities.Cliente;
 
 import java.util.UUID;
 
-public record ClienteResponse(UUID id, String nome, String documento, String telefone, String email, boolean ativo) {
+public record ClienteResponse(UUID id, String nome, String documento, String telefone, String email, Boolean ativo) {
 
 
     public static ClienteResponse from(Cliente cliente){

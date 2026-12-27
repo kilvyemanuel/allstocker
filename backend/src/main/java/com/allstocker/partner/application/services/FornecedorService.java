@@ -55,7 +55,7 @@ public class FornecedorService {
         fornecedor.setDocumento(request.documento());
         fornecedor.setEmail(request.email());
         fornecedor.setTelefone(request.telefone());
-        fornecedor.setAtivo(request.ativo());
+        fornecedor.setAtivo(request.ativo() == null || request.ativo());
 
         Fornecedor fornecedorSalvo = fornecedorRepository.save(fornecedor);
         return FornecedorResponse.from(fornecedorSalvo);
