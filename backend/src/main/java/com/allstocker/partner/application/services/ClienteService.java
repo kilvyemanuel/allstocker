@@ -74,8 +74,9 @@ public class ClienteService {
         cliente.setDocumento(request.documento());
         cliente.setTelefone(request.telefone());
         cliente.setEmail(request.email());
-        cliente.setAtivo(request.ativo());
-
+        if (request.ativo() != null) {
+            cliente.setAtivo(request.ativo());
+        }
         Cliente clienteAtualizado = clienteRepository.save(cliente);
 
         return ClienteResponse.from(clienteAtualizado);
