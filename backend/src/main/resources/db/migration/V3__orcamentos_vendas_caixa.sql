@@ -24,7 +24,7 @@ CREATE TABLE item_orcamento(
 
 CREATE TABLE caixa(
     id UUID PRIMARY KEY,
-    operador_id UUID REFERENCES operador(id) NOT NULL,
+    operador_id UUID REFERENCES usuario(id) NOT NULL,
     aberto_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     fechado_em TIMESTAMPTZ,
     saldo_inicial NUMERIC(12, 2) NOT NULL
@@ -81,7 +81,10 @@ CREATE TABLE movimento_caixa(
     forma VARCHAR(8) NOT NULL
             CHECK(forma in ('DINHEIRO', 'PIX', 'DEBITO', 'CREDITO')),
     valor NUMERIC(12, 2) NOT NULL
-        CHECK (valor > 0),
+        CHECK (
+                (tipo IN ('VENDA', 'RECEBIMENTO', 'SUPRIMENTO') AND valor > 0)
+                OR (tipo IN ('SANGRIA', 'PAGAMENTO', 'DEVOLUCAO') AND valor < 0)
+            ),
     origem_tipo TEXT,
     origem_id UUID,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
