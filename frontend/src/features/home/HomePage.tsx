@@ -1,6 +1,6 @@
 import { Link, useOutletContext } from 'react-router'
 import type { Usuario } from '../../auth/useUsuario'
-import { menu, perfis } from '../../components/menu'
+import { menuPorPerfil, perfis } from '../../components/menu'
 
 export default function HomePage() {
     const usuario = useOutletContext<Usuario | null>()
@@ -14,7 +14,7 @@ export default function HomePage() {
                 </p>
             )}
 
-            {menu.map((secao) => (
+            {menuPorPerfil(usuario?.perfil).map((secao) => (
                 <section key={secao.grupo} className="mt-8">
                     <h2 className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-500">{secao.grupo}</h2>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -4,7 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import { logout } from '../auth/logout'
 import { useUsuario } from '../auth/useUsuario'
 import logo from '../assets/logo.png'
-import { menu, perfis } from './menu'
+import { menuPorPerfil, perfis } from './menu'
 
 import '@fontsource/manrope/400.css'
 import '@fontsource/manrope/600.css'
@@ -56,7 +56,7 @@ export default function Layout() {
                     <NavLink to="/" end className={estiloLink}>
                         <LayoutDashboard size={20} /> Início
                     </NavLink>
-                    {menu.map((secao) => (
+                    {menuPorPerfil(usuario?.perfil).map((secao) => (
                         <div key={secao.grupo} className="mt-6">
                             <p className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-slate-500">{secao.grupo}</p>
                             {secao.itens.map((item) => (
