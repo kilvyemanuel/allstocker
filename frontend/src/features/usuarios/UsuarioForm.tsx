@@ -22,6 +22,7 @@ export default function UsuarioForm({
     const [email, setEmail] = useState(usuario?.email ?? '')
     const [perfil, setPerfil] = useState(usuario?.perfil ?? 'VENDEDOR')
     const [senha, setSenha] = useState('')
+    const [ativo, setAtivo] = useState(usuario?.ativo ?? true)
     const [erro, setErro] = useState('')
     const [salvando, setSalvando] = useState(false)
 
@@ -36,8 +37,8 @@ export default function UsuarioForm({
                 await editarUsuario(usuario.id, {
                     nome: nome.trim(),
                     email: email.trim(),
-                    perfil,
-                    ativo: usuario.ativo
+                    perfil: proprioUsuario ? usuario.perfil : perfil,
+                    ativo: proprioUsuario ? usuario.ativo : ativo
                 })
             } else {
                 await cadastrarUsuario({
@@ -75,7 +76,7 @@ export default function UsuarioForm({
                     <input
                         className={campo}
                         value={nome}
-                        onChange={(e) => setNome(e.target.value)}
+                        onChange={e => setNome(e.target.value)}
                         required
                         maxLength={120}
                     />
@@ -87,7 +88,7 @@ export default function UsuarioForm({
                         type="email"
                         className={campo}
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={e => setEmail(e.target.value)}
                         required
                         maxLength={160}
                     />
@@ -100,7 +101,7 @@ export default function UsuarioForm({
                             type="password"
                             className={campo}
                             value={senha}
-                            onChange={(e) => setSenha(e.target.value)}
+                            onChange={e => setSenha(e.target.value)}
                             required
                             minLength={8}
                             maxLength={72}
@@ -109,21 +110,33 @@ export default function UsuarioForm({
                     </label>
                 )}
 
-                <label className="font-semibold">
-                    Perfil
-                    <select
-                        className={campo}
-                        value={perfil}
-                        disabled={proprioUsuario}
-                        onChange={(e) => setPerfil(e.target.value)}
-                    >
-                        {Object.entries(perfis).map(([valor, texto]) => (
-                            <option key={valor} value={valor}>
-                                {texto}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                {!proprioUsuario && (
+                    <label className="font-semibold">
+                        Perfil
+                        <select
+                            className={campo}
+                            value={perfil}
+                            onChange={e => setPerfil(e.target.value)}
+                        >
+                            {Object.entries(perfis).map(([valor, texto]) => (
+                                <option key={valor} value={valor}>
+                                    {texto}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
+
+                {usuario && !proprioUsuario && (
+                    <label className="flex items-center gap-2 font-semibold">
+                        <input
+                            type="checkbox"
+                            checked={ativo}
+                            onChange={e => setAtivo(e.target.checked)}
+                        />
+                        Usuário ativo
+                    </label>
+                )}
 
                 {erro && (
                     <p role="alert" className="text-sm text-red-600">

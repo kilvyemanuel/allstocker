@@ -16,6 +16,7 @@ import {
 } from '../../components/estilos'
 
 import { perfis } from '../../components/menu'
+import Modal from '../../components/Modal'
 import UsuarioForm from './UsuarioForm'
 
 export default function UsuariosPage() {
@@ -32,6 +33,9 @@ export default function UsuariosPage() {
     const [formularioAberto, setFormularioAberto] = useState(false)
     const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null)
     const [desativando, setDesativando] = useState(false)
+
+    const [usuarioParaDesativar, setUsuarioParaDesativar] =
+        useState<Usuario | null>(null)
 
     useEffect(() => {
         let ativo = true
@@ -83,17 +87,13 @@ export default function UsuariosPage() {
             desativando
         ) return
 
-        const confirmou = window.confirm(
-            `Deseja desativar o usuário ${usuario.nome}?`
-        )
-
-        if (!confirmou) return
-
         setErroAcao('')
         setDesativando(true)
 
         try {
             await desativarUsuario(usuario.id)
+
+            setUsuarioParaDesativar(null)
             setAtualizacao(valor => valor + 1)
 
         } catch (error) {
@@ -123,6 +123,7 @@ export default function UsuariosPage() {
                 </div>
 
                 <button
+                    type="button"
                     className={botao}
                     onClick={() => abrirFormulario(null)}
                     disabled={desativando}
@@ -138,12 +139,6 @@ export default function UsuariosPage() {
             {erro && (
                 <p role="alert" className="text-red-600">
                     {erro}
-                </p>
-            )}
-
-            {erroAcao && (
-                <p role="alert" className="mb-4 text-red-600">
-                    {erroAcao}
                 </p>
             )}
 
@@ -170,9 +165,13 @@ export default function UsuariosPage() {
                                         key={usuario.id}
                                         className="border-b border-gray-100"
                                     >
-                                        <td className="p-4">{usuario.nome}</td>
+                                        <td className="p-4">
+                                            {usuario.nome}
+                                        </td>
 
-                                        <td className="p-4">{usuario.email}</td>
+                                        <td className="p-4">
+                                            {usuario.email}
+                                        </td>
 
                                         <td className="p-4">
                                             {perfis[usuario.perfil] ?? usuario.perfil}
@@ -191,6 +190,7 @@ export default function UsuariosPage() {
                                         <td className="flex gap-2 p-4">
 
                                             <button
+                                                type="button"
                                                 className={botaoSecundario}
                                                 onClick={() => abrirFormulario(usuario)}
                                                 disabled={desativando}
@@ -200,8 +200,12 @@ export default function UsuariosPage() {
                                             </button>
 
                                             <button
+                                                type="button"
                                                 className={botaoSecundario}
-                                                onClick={() => desativar(usuario)}
+                                                onClick={() => {
+                                                    setErroAcao('')
+                                                    setUsuarioParaDesativar(usuario)
+                                                }}
                                                 disabled={
                                                     usuario.id === administrador.id ||
                                                     !usuario.ativo ||
@@ -232,6 +236,7 @@ export default function UsuariosPage() {
                     <div className="mt-4 flex items-center justify-between">
 
                         <button
+                            type="button"
                             className={botaoSecundario}
                             disabled={pagina === 0 || desativando}
                             onClick={() => setPagina(pagina - 1)}
@@ -244,6 +249,7 @@ export default function UsuariosPage() {
                         </span>
 
                         <button
+                            type="button"
                             className={botaoSecundario}
                             disabled={pagina + 1 >= dados.page.totalPages || desativando}
                             onClick={() => setPagina(pagina + 1)}
@@ -262,6 +268,47 @@ export default function UsuariosPage() {
                     aoFechar={() => setFormularioAberto(false)}
                     aoSalvar={atualizarLista}
                 />
+            )}
+
+            {usuarioParaDesativar && (
+                <Modal
+                    titulo="Desativar usuário"
+                    aoFechar={() => {
+                        if (!desativando) setUsuarioParaDesativar(null)
+                    }}
+                >
+                    <p className="text-slate-600">
+                        Deseja desativar o usuário {usuarioParaDesativar.nome}?
+                    </p>
+
+                    {erroAcao && (
+                        <p role="alert" className="mt-3 text-sm text-red-600">
+                            {erroAcao}
+                        </p>
+                    )}
+
+                    <div className="mt-6 flex justify-end gap-3">
+
+                        <button
+                            type="button"
+                            className={botaoSecundario}
+                            disabled={desativando}
+                            onClick={() => setUsuarioParaDesativar(null)}
+                        >
+                            Cancelar
+                        </button>
+
+                        <button
+                            type="button"
+                            disabled={desativando}
+                            onClick={() => desativar(usuarioParaDesativar)}
+                            className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+                        >
+                            {desativando ? 'Desativando...' : 'Desativar'}
+                        </button>
+
+                    </div>
+                </Modal>
             )}
 
         </section>
