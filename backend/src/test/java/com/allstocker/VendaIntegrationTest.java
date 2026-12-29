@@ -124,6 +124,20 @@ class VendaIntegrationTest {
         vender(1, "1.00", "9.00").andExpect(status().isCreated());
     }
 
+    @Test
+    void consultaAVendaNaListaEPeloId() throws Exception {
+        abrirCaixa();
+        vender(1, "0", "10").andExpect(status().isCreated());
+        var id = vendaRepository.findAll().getFirst().getId();
+
+        mvc.perform(get("/vendas").with(como("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(1));
+        mvc.perform(get("/vendas/{id}", id).with(como("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[0].nome").value("Caneta"));
+    }
+
     // ---------- apoio ----------
 
     private void abrirCaixa() {
