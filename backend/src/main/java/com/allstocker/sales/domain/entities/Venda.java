@@ -67,6 +67,10 @@ public class Venda {
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Pagamento> pagamentos = new ArrayList<>();
 
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "orcamento_id")
+    private Orcamento orcamento;
+
     public static Venda nova(Cliente cliente, Usuario usuario, Instant agora) {
         var venda = new Venda();
         venda.cliente = cliente;
@@ -79,7 +83,11 @@ public class Venda {
     }
 
     public void adicionarItem(Produto produto, BigDecimal quantidade) {
-        itens.add(new ItemVenda(this, produto, quantidade));
+        adicionarItem(produto, quantidade, produto.getPrecoVenda());
+    }
+
+    public void adicionarItem(Produto produto, BigDecimal quantidade, BigDecimal precoUnitario) {
+        itens.add(new ItemVenda(this, produto, quantidade, precoUnitario));
         total = subtotal().subtract(desconto);
     }
 
@@ -90,6 +98,10 @@ public class Venda {
 
     public void adicionarPagamento(FormaPagamento forma, BigDecimal valor) {
         pagamentos.add(new Pagamento(this, forma, valor));
+    }
+
+    public void vincularOrcamento(Orcamento orcamento) {
+        this.orcamento = orcamento;
     }
 
     public void vincularCaixa(Caixa caixa) {

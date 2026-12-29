@@ -88,7 +88,7 @@ public class OrcamentoService {
                 .anyMatch("ROLE_ADMIN"::equals);
     }
 
-    private Map<UUID, Produto> travarProdutos(List<ItemRequest> itens) {
+    private Map<UUID, Produto> buscarProdutos(List<ItemRequest> itens) {
         Map<UUID, Produto> produtos = new HashMap<>();
 
         itens.stream()
@@ -181,7 +181,7 @@ public class OrcamentoService {
     private void validarAbertoEValido(Orcamento orcamento) {
         if (orcamento.getStatus() != StatusOrcamento.ABERTO) {
             throw new ConflitoException(
-                    "Somente orçamento aberto pode ser alterado"
+                    "Somente orçamento aberto pode ser alterado ou convertido"
             );
         }
 
@@ -195,7 +195,7 @@ public class OrcamentoService {
         validarData(request.validade());
 
         Cliente cliente = buscarClienteSeInformado(request.clienteId());
-        Map<UUID, Produto> produtos = travarProdutos(request.itens());
+        Map<UUID, Produto> produtos = buscarProdutos(request.itens());
 
         BigDecimal desconto = request.desconto() == null
                 ? BigDecimal.ZERO
@@ -232,15 +232,12 @@ public class OrcamentoService {
 
     @Transactional
     public OrcamentoResponse atualizar(UUID id, OrcamentoRequest request) {
-        Orcamento orcamento = orcamentoRepository.findById(id)
-                .orElseThrow(() ->
-                        new NaoEncontradoException("Orçamento não encontrado"));
-
+        Orcamento orcamento = travarOrcamento(id);
         validarAbertoEValido(orcamento);
         validarData(request.validade());
 
         Cliente cliente = buscarClienteSeInformado(request.clienteId());
-        Map<UUID, Produto> produtos = travarProdutos(request.itens());
+        Map<UUID, Produto> produtos = buscarProdutos(request.itens());
 
         BigDecimal desconto = request.desconto() == null
                 ? BigDecimal.ZERO
@@ -262,18 +259,26 @@ public class OrcamentoService {
 
     @Transactional
     public OrcamentoResponse cancelar(UUID id) {
-        Orcamento orcamento = buscarEntidade(id);
+        Orcamento orcamento = travarOrcamento(id);
         validarAbertoEValido(orcamento);
 
         orcamento.setStatus(StatusOrcamento.CANCELADO);
 
         return paraResponse(orcamentoRepository.save(orcamento));
     }
-    @Transactional(readOnly = true)
-    public Orcamento buscarEntidade(UUID id) {
-        return orcamentoRepository.findById(id)
+    @Transactional
+    public VendaResponse converter(UUID id, ConversaoRequest request, UUID usuarioId) {
+        Orcamento orcamento = travarOrcamento(id);
+        validarAbertoEValido(orcamento);
+
+        orcamento.setStatus(StatusOrcamento.CONVERTIDO);
+
+        return vendaService.converter(orcamento, request, usuarioId);
+    }
+
+    private Orcamento travarOrcamento(UUID id) {
+        return orcamentoRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new NaoEncontradoException("Orçamento não encontrado"));
     }
 }
-

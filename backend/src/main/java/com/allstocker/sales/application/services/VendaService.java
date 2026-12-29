@@ -9,6 +9,8 @@ import com.allstocker.inventory.domain.valueobjects.Origem;
 import com.allstocker.partner.domain.entities.Cliente;
 import com.allstocker.partner.infrastructure.repositories.ClienteRepository;
 import com.allstocker.sales.application.dtos.*;
+import com.allstocker.finance.application.dtos.ParcelaRequest;
+import com.allstocker.sales.domain.entities.Orcamento;
 import com.allstocker.sales.domain.entities.Venda;
 import com.allstocker.sales.infrastructure.repositories.VendaRepository;
 import com.allstocker.shared.config.AppProperties;
@@ -23,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -39,30 +43,49 @@ public class VendaService {
     private final Clock clock;
 
     public VendaResponse confirmar(VendaRequest req, UUID usuarioId, boolean admin) {
-        if (req.parcelas() != null && !req.parcelas().isEmpty())
-            throw new RegraDeNegocioException("Venda a prazo ainda não está disponível");
+        recusarParcelas(req.parcelas());
 
         var venda = Venda.nova(cliente(req.clienteId()),
                 usuarioRepository.getReferenceById(usuarioId), clock.instant());
 
         // Trava os produtos sempre na mesma ordem, para evitar deadlock
-        var produtos = new HashMap<UUID, Produto>();
-        req.itens().stream().map(ItemRequest::produtoId).distinct().sorted()
-                .forEach(id -> produtos.put(id, travarProduto(id)));
+        var produtos = travarProdutos(req.itens().stream().map(ItemRequest::produtoId).toList());
         req.itens().forEach(i -> venda.adicionarItem(produtos.get(i.produtoId()), i.quantidade()));
 
         aplicarDesconto(venda, req.desconto(), admin);
-        validarPagamentos(venda, req);
-        req.pagamentos().forEach(p -> venda.adicionarPagamento(p.forma(), p.valor()));
+        return concluir(venda, req.pagamentos(), usuarioId);
+    }
 
-        var caixa = req.pagamentos().isEmpty() ? null : caixaService.travarCaixaAberto(usuarioId);
+    public VendaResponse converter(Orcamento orcamento, ConversaoRequest req, UUID usuarioId) {
+        recusarParcelas(req.parcelas());
+
+        var venda = Venda.nova(orcamento.getCliente(),
+                usuarioRepository.getReferenceById(usuarioId), clock.instant());
+
+        var produtos = travarProdutos(orcamento.getItens().stream()
+                .map(i -> i.getProduto().getId()).toList());
+        orcamento.getItens().forEach(i -> venda.adicionarItem(
+                produtos.get(i.getProduto().getId()), i.getQuantidade(), i.getPrecoUnitario()));
+
+        // O desconto já foi validado quando o orçamento foi salvo
+        venda.aplicarDesconto(orcamento.getDesconto());
+        venda.vincularOrcamento(orcamento);
+
+        return concluir(venda, req.pagamentos(), usuarioId);
+    }
+
+    private VendaResponse concluir(Venda venda, List<PagamentoRequest> pagamentos, UUID usuarioId) {
+        validarPagamentos(venda, pagamentos);
+        pagamentos.forEach(p -> venda.adicionarPagamento(p.forma(), p.valor()));
+
+        var caixa = pagamentos.isEmpty() ? null : caixaService.travarCaixaAberto(usuarioId);
         venda.vincularCaixa(caixa);
         vendaRepository.save(venda); // gera o id usado como origem das movimentações
 
         var origem = new Origem("VENDA", venda.getId(), usuarioId, null);
         venda.getItens().forEach(i ->
                 estoqueService.movimentar(i.getProduto().getId(), i.getQuantidade().negate(), origem));
-        req.pagamentos().forEach(p ->
+        pagamentos.forEach(p ->
                 caixaService.registrarVenda(caixa, venda.getId(), p.forma(), p.valor()));
 
         return VendaResponse.de(venda);
@@ -87,6 +110,17 @@ public class VendaService {
         return cliente;
     }
 
+    private Map<UUID, Produto> travarProdutos(List<UUID> ids) {
+        var produtos = new HashMap<UUID, Produto>();
+        ids.stream().distinct().sorted().forEach(id -> produtos.put(id, travarProduto(id)));
+        return produtos;
+    }
+
+    private void recusarParcelas(List<ParcelaRequest> parcelas) {
+        if (parcelas != null && !parcelas.isEmpty())
+            throw new RegraDeNegocioException("Venda a prazo ainda não está disponível");
+    }
+
     private Produto travarProduto(UUID id) {
         var produto = produtoRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NaoEncontradoException("Produto não encontrado"));
@@ -105,8 +139,8 @@ public class VendaService {
         venda.aplicarDesconto(desconto);
     }
 
-    private void validarPagamentos(Venda venda, VendaRequest req) {
-        var soma = req.pagamentos().stream().map(PagamentoRequest::valor)
+    private void validarPagamentos(Venda venda, List<PagamentoRequest> pagamentos) {
+        var soma = pagamentos.stream().map(PagamentoRequest::valor)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (soma.compareTo(venda.getTotal()) != 0)

@@ -1,7 +1,9 @@
 package com.allstocker.sales.application.controllers;
 
+import com.allstocker.sales.application.dtos.ConversaoRequest;
 import com.allstocker.sales.application.dtos.OrcamentoRequest;
 import com.allstocker.sales.application.dtos.OrcamentoResponse;
+import com.allstocker.sales.application.dtos.VendaResponse;
 import com.allstocker.sales.application.services.OrcamentoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +24,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('VENDEDOR', 'CAIXA')")
 public class OrcamentoController {
-    public final OrcamentoService orcamentoService;
+
+    private final OrcamentoService orcamentoService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -31,9 +34,15 @@ public class OrcamentoController {
         return orcamentoService.criar(request, UUID.fromString(jwt.getSubject()));
     }
 
-    @PostMapping("/{id}/cancelar")
-    public OrcamentoResponse cancelar(@PathVariable UUID id) {
-        return orcamentoService.cancelar(id);
+    @GetMapping
+    public Page<OrcamentoResponse> listar(
+            @PageableDefault(size = 20, sort = "criadoEm", direction = Sort.Direction.DESC) Pageable pageable) {
+        return orcamentoService.listar(pageable);
+    }
+
+    @GetMapping("/{id}")
+    public OrcamentoResponse buscar(@PathVariable UUID id) {
+        return orcamentoService.buscar(id);
     }
 
     @PutMapping("/{id}")
@@ -42,14 +51,16 @@ public class OrcamentoController {
         return orcamentoService.atualizar(id, request);
     }
 
-    @GetMapping("/{id}")
-    public OrcamentoResponse buscar(@PathVariable UUID id) {
-        return orcamentoService.buscar(id);
+    @PostMapping("/{id}/cancelar")
+    public OrcamentoResponse cancelar(@PathVariable UUID id) {
+        return orcamentoService.cancelar(id);
     }
 
-    @GetMapping
-    public Page<OrcamentoResponse> listar(
-            @PageableDefault(size = 10, sort = "criadoEm", direction = Sort.Direction.DESC) Pageable pageable) {
-        return orcamentoService.listar(pageable);
+    @PostMapping("/{id}/converter")
+    @ResponseStatus(HttpStatus.CREATED)
+    public VendaResponse converter(@PathVariable UUID id,
+                                   @RequestBody @Valid ConversaoRequest request,
+                                   @AuthenticationPrincipal Jwt jwt) {
+        return orcamentoService.converter(id, request, UUID.fromString(jwt.getSubject()));
     }
 }
