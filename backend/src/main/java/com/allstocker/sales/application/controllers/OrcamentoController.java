@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,41 +21,35 @@ import java.util.UUID;
 @RequestMapping("/orcamentos")
 @RequiredArgsConstructor
 @PreAuthorize("hasAnyRole('VENDEDOR', 'CAIXA')")
-public class Orcamentocontroller {
+public class OrcamentoController {
     public final OrcamentoService orcamentoService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OrcamentoResponse criar(@RequestBody @Valid OrcamentoRequest request,@AuthenticationPrincipal Jwt jwt) {
-        UUID usuarioId = UUID.fromString(jwt.getSubject());
-        return orcamentoService.criar(request, usuarioId);
-
+    public OrcamentoResponse criar(@RequestBody @Valid OrcamentoRequest request,
+                                   @AuthenticationPrincipal Jwt jwt) {
+        return orcamentoService.criar(request, UUID.fromString(jwt.getSubject()));
     }
 
-    @PostMapping("/{id}")
-    @ResponseStatus(HttpStatus.CREATED)
-    public OrcamentoResponse cancelar(@Valid UUID orcamentoId) {
-        return orcamentoService.cancelar(orcamentoId);
+    @PostMapping("/{id}/cancelar")
+    public OrcamentoResponse cancelar(@PathVariable UUID id) {
+        return orcamentoService.cancelar(id);
     }
 
-    @PutMapping
-    @ResponseStatus(HttpStatus.OK)
-    public OrcamentoResponse atualizar(@RequestBody @Valid OrcamentoRequest request, @Valid UUID orcamentoId) {
-        return orcamentoService.atualizar(orcamentoId, request);
+    @PutMapping("/{id}")
+    public OrcamentoResponse atualizar(@PathVariable UUID id,
+                                       @RequestBody @Valid OrcamentoRequest request) {
+        return orcamentoService.atualizar(id, request);
     }
 
-    @GetMapping("/{id}/cancelar")
-    @ResponseStatus(HttpStatus.OK)
-    public OrcamentoResponse buscar(@Valid UUID orcamentoId) {
-        return orcamentoService.buscar(orcamentoId);
+    @GetMapping("/{id}")
+    public OrcamentoResponse buscar(@PathVariable UUID id) {
+        return orcamentoService.buscar(id);
     }
 
     @GetMapping
-    @ResponseStatus(HttpStatus.OK)
-    public Page<OrcamentoResponse> listar(@Valid Pageable pageable) {
+    public Page<OrcamentoResponse> listar(
+            @PageableDefault(size = 10, sort = "criadoEm", direction = Sort.Direction.DESC) Pageable pageable) {
         return orcamentoService.listar(pageable);
     }
-
-
-
 }
