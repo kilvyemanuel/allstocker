@@ -24,7 +24,9 @@ export type PaginaParceiros = {
 }
 
 export function listarParceiros(tipo: TipoParceiro, pagina = 0) {
-    return api<PaginaParceiros>(`/${tipo}?page=${pagina}&size=10&sort=nome`)
+    return api<PaginaParceiros>(
+        `/${tipo}?page=${pagina}&size=10&sort=nome`
+    )
 }
 
 export function salvarParceiro(
