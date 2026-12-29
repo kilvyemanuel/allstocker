@@ -1,4 +1,4 @@
-import { Package, Tags, Users, Truck, type LucideIcon } from 'lucide-react'
+import { Package, Tags, Users, Truck, UserCog, type LucideIcon } from 'lucide-react'
 import {
     podeAcessar,
     perfisClientes,
@@ -42,6 +42,13 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
                 icone: Truck,
                 descricao: 'Gerencie os cadastros de fornecedores.',
                 perfisPermitidos: perfisFornecedores
+            },
+            {
+                para: '/usuarios',
+                texto: 'Usuários',
+                icone: UserCog,
+                descricao: 'Gerencie os usuários e seus perfis de acesso.',
+                perfisPermitidos: [] // só ADMIN
             }
         ],
     },
