@@ -123,6 +123,18 @@ class CaixaIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void listaSomenteOsPropriosOuTodosConformeOPerfil() throws Exception {
+        abrir("10");
+
+        mvc.perform(get("/caixas").with(como(operador.getId(), "CAIXA")))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
+        mvc.perform(get("/caixas").with(como(UUID.randomUUID(), "CAIXA")))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        mvc.perform(get("/caixas").with(como(UUID.randomUUID(), "FINANCEIRO")))
+                .andExpect(jsonPath("$.page.totalElements").value(1));
+    }
+
     private ResultActions abrir(String saldo) throws Exception {
         return mvc.perform(post("/caixas/abrir").with(como(operador.getId(), "CAIXA"))
                 .contentType(MediaType.APPLICATION_JSON)
