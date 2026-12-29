@@ -5,6 +5,7 @@ import com.allstocker.auth.domain.enums.Perfil;
 import com.allstocker.auth.infrastructure.repositories.RefreshTokenRepository;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
 import com.allstocker.cash.infrastructure.repositories.CaixaRepository;
+import com.allstocker.cash.infrastructure.repositories.MovimentoCaixaRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Import(TestcontainersConfiguration.class)
@@ -34,6 +36,7 @@ class CaixaIntegrationTest {
     @Autowired UsuarioRepository usuarioRepository;
     @Autowired RefreshTokenRepository tokenRepository;
     @Autowired CaixaRepository caixaRepository;
+    @Autowired MovimentoCaixaRepository movimentoRepository;
 
     private MockMvc mvc;
     private Usuario operador;
@@ -49,6 +52,7 @@ class CaixaIntegrationTest {
     // Os outros testes apagam os usuários, então não pode sobrar caixa.
     @AfterEach
     void limpar() {
+        movimentoRepository.deleteAll();
         caixaRepository.deleteAll();
         tokenRepository.deleteAll();
         usuarioRepository.deleteAll();
@@ -58,6 +62,47 @@ class CaixaIntegrationTest {
     void segundoCaixaAbertoERecusado() throws Exception {
         abrir("100").andExpect(status().isCreated());
         abrir("50").andExpect(status().isConflict());
+    }
+
+    @Test
+    void suprimentoESangriaAlteramOEsperado() throws Exception {
+        abrir("100").andExpect(status().isCreated());
+        var id = caixaId();
+
+        movimentar(id, "SUPRIMENTO", "50").andExpect(status().isCreated());
+        movimentar(id, "SANGRIA", "30").andExpect(status().isCreated());
+
+        mvc.perform(get("/caixas/{id}", id).with(como(operador.getId(), "CAIXA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esperado").value(120.0));
+    }
+
+    @Test
+    void sangriaMaiorQueOCaixaRetorna422() throws Exception {
+        abrir("10");
+
+        movimentar(caixaId(), "SANGRIA", "10.01").andExpect(status().is(422));
+    }
+
+    @Test
+    void outroTipoDeMovimentoRetorna422() throws Exception {
+        abrir("10");
+
+        movimentar(caixaId(), "VENDA", "5").andExpect(status().is(422));
+    }
+
+    @Test
+    void financeiroConsultaMasNaoMovimenta() throws Exception {
+        abrir("10");
+        var id = caixaId();
+        var financeiro = como(UUID.randomUUID(), "FINANCEIRO");
+
+        mvc.perform(get("/caixas/{id}", id).with(financeiro))
+                .andExpect(status().isOk());
+        mvc.perform(post("/caixas/{id}/movimentos", id).with(financeiro)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"SUPRIMENTO\",\"valor\":5}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -82,6 +127,12 @@ class CaixaIntegrationTest {
         return mvc.perform(post("/caixas/abrir").with(como(operador.getId(), "CAIXA"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"saldoInicial\":%s}".formatted(saldo)));
+    }
+
+    private ResultActions movimentar(UUID id, String tipo, String valor) throws Exception {
+        return mvc.perform(post("/caixas/{id}/movimentos", id).with(como(operador.getId(), "CAIXA"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tipo\":\"%s\",\"valor\":%s}".formatted(tipo, valor)));
     }
 
     private UUID caixaId() {
