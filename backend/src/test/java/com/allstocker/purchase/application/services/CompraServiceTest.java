@@ -26,6 +26,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,7 +44,8 @@ class CompraServiceTest {
     @Mock private ProdutoRepository produtoRepository;
     @Mock private EstoqueService estoqueService;
 
-    @InjectMocks private CompraService service;
+    @InjectMocks
+    private CompraService service;
 
     private final UUID usuarioId = UUID.randomUUID();
     private final UUID fornecedorId = UUID.randomUUID();
@@ -66,8 +68,37 @@ class CompraServiceTest {
         assertEquals(usuarioId, compra.getUsuarioId());
         assertEquals(1, compra.getItens().size());
         assertEquals(new BigDecimal("70.00"), compra.getTotal());
+
         verify(produto).setCustoMedio(new BigDecimal("6.0000"));
-        verify(estoqueService).movimentar(eq(produtoId), eq(new BigDecimal("10")), any(Origem.class));
+        verify(estoqueService).movimentar(
+                eq(produtoId),
+                eq(new BigDecimal("10")),
+                any(Origem.class)
+        );
+    }
+
+    @Test
+    void produtoRepetidoDeveAcumularSaldoNoCalculoDoCustoMedio() {
+        UUID produtoId = UUID.randomUUID();
+        fornecedor(true);
+        Produto produto = produto(produtoId, "10", "5", true);
+
+        CompraRequest request = request(
+                item(produtoId, "10", "7"),
+                item(produtoId, "10", "9")
+        );
+        salvarComId();
+
+        service.registrar(request, usuarioId);
+
+        verify(produto).setCustoMedio(new BigDecimal("6.0000"));
+        verify(produto).setCustoMedio(new BigDecimal("7.0000"));
+
+        verify(estoqueService, times(2)).movimentar(
+                eq(produtoId),
+                any(BigDecimal.class),
+                any(Origem.class)
+        );
     }
 
     @Test
@@ -87,10 +118,15 @@ class CompraServiceTest {
     void deveBloquearProdutosEmOrdemDeId() {
         UUID primeiro = new UUID(0, 1);
         UUID segundo = new UUID(0, 2);
+
         fornecedor(true);
         produto(primeiro, "0", "0", true);
         produto(segundo, "0", "0", true);
-        CompraRequest request = request(item(segundo, "1", "3"), item(primeiro, "1", "2"));
+
+        CompraRequest request = request(
+                item(segundo, "1", "3"),
+                item(primeiro, "1", "2")
+        );
         salvarComId();
 
         service.registrar(request, usuarioId);
@@ -103,9 +139,13 @@ class CompraServiceTest {
     @Test
     void deveFalharQuandoFornecedorNaoExiste() {
         CompraRequest request = request();
-        when(fornecedorRepository.findById(fornecedorId)).thenReturn(Optional.empty());
+        when(fornecedorRepository.findById(fornecedorId))
+                .thenReturn(Optional.empty());
 
-        assertThrows(NaoEncontradoException.class, () -> service.registrar(request, usuarioId));
+        assertThrows(
+                NaoEncontradoException.class,
+                () -> service.registrar(request, usuarioId)
+        );
 
         verifyNoInteractions(produtoRepository, compraRepository, estoqueService);
     }
@@ -113,9 +153,11 @@ class CompraServiceTest {
     @Test
     void deveFalharQuandoFornecedorInativo() {
         fornecedor(false);
-        CompraRequest request = request();
 
-        assertThrows(RegraDeNegocioException.class, () -> service.registrar(request, usuarioId));
+        assertThrows(
+                RegraDeNegocioException.class,
+                () -> service.registrar(request(), usuarioId)
+        );
 
         verifyNoInteractions(produtoRepository, compraRepository, estoqueService);
     }
@@ -124,12 +166,20 @@ class CompraServiceTest {
     void deveFalharQuandoProdutoNaoExiste() {
         UUID produtoId = UUID.randomUUID();
         fornecedor(true);
-        CompraRequest request = request(item(produtoId, "1", "1"));
-        when(produtoRepository.findByIdForUpdate(produtoId)).thenReturn(Optional.empty());
 
-        assertThrows(NaoEncontradoException.class, () -> service.registrar(request, usuarioId));
+        when(produtoRepository.findByIdForUpdate(produtoId))
+                .thenReturn(Optional.empty());
 
-        verifyNoInteractions(compraRepository, estoqueService);
+        assertThrows(
+                NaoEncontradoException.class,
+                () -> service.registrar(
+                        request(item(produtoId, "1", "1")),
+                        usuarioId
+                )
+        );
+
+        verify(compraRepository, never()).save(any(Compra.class));
+        verifyNoInteractions(estoqueService);
     }
 
     @Test
@@ -137,11 +187,17 @@ class CompraServiceTest {
         UUID produtoId = UUID.randomUUID();
         fornecedor(true);
         produto(produtoId, "1", "1", false);
-        CompraRequest request = request(item(produtoId, "1", "1"));
 
-        assertThrows(RegraDeNegocioException.class, () -> service.registrar(request, usuarioId));
+        assertThrows(
+                RegraDeNegocioException.class,
+                () -> service.registrar(
+                        request(item(produtoId, "1", "1")),
+                        usuarioId
+                )
+        );
 
-        verifyNoInteractions(compraRepository, estoqueService);
+        verify(compraRepository, never()).save(any(Compra.class));
+        verifyNoInteractions(estoqueService);
     }
 
     @Test
@@ -149,11 +205,17 @@ class CompraServiceTest {
         UUID produtoId = UUID.randomUUID();
         fornecedor(true);
         produto(produtoId, "-10", "5", true);
-        CompraRequest request = request(item(produtoId, "10", "5"));
 
-        assertThrows(ConflitoException.class, () -> service.registrar(request, usuarioId));
+        assertThrows(
+                ConflitoException.class,
+                () -> service.registrar(
+                        request(item(produtoId, "10", "5")),
+                        usuarioId
+                )
+        );
 
-        verifyNoInteractions(compraRepository, estoqueService);
+        verify(compraRepository, never()).save(any(Compra.class));
+        verifyNoInteractions(estoqueService);
     }
 
     @Test
@@ -168,7 +230,8 @@ class CompraServiceTest {
     @Test
     void deveBuscarCompraPorId() {
         UUID id = UUID.randomUUID();
-        when(compraRepository.findById(id)).thenReturn(Optional.of(compraExistente()));
+        when(compraRepository.findById(id))
+                .thenReturn(Optional.of(compraExistente()));
 
         assertNotNull(service.buscar(id));
     }
@@ -176,54 +239,82 @@ class CompraServiceTest {
     @Test
     void deveFalharQuandoCompraNaoExiste() {
         UUID id = UUID.randomUUID();
-        when(compraRepository.findById(id)).thenReturn(Optional.empty());
+        when(compraRepository.findById(id))
+                .thenReturn(Optional.empty());
 
-        assertThrows(NaoEncontradoException.class, () -> service.buscar(id));
+        assertThrows(
+                NaoEncontradoException.class,
+                () -> service.buscar(id)
+        );
     }
 
     private void fornecedor(boolean ativo) {
         Fornecedor fornecedor = mock(Fornecedor.class);
         when(fornecedor.isAtivo()).thenReturn(ativo);
-        when(fornecedorRepository.findById(fornecedorId)).thenReturn(Optional.of(fornecedor));
+        when(fornecedorRepository.findById(fornecedorId))
+                .thenReturn(Optional.of(fornecedor));
     }
 
-    private Produto produto(UUID id, String saldo, String custoMedio, boolean ativo) {
+    private Produto produto(
+            UUID id,
+            String saldo,
+            String custoMedio,
+            boolean ativo
+    ) {
         Produto produto = mock(Produto.class);
         lenient().when(produto.getId()).thenReturn(id);
-        lenient().when(produto.getSaldo()).thenReturn(new BigDecimal(saldo));
-        lenient().when(produto.getCustoMedio()).thenReturn(new BigDecimal(custoMedio));
+        lenient().when(produto.getSku()).thenReturn("SKU-" + id);
+        lenient().when(produto.getNome()).thenReturn("Produto teste");
+        lenient().when(produto.getSaldo())
+                .thenReturn(new BigDecimal(saldo));
+        lenient().when(produto.getCustoMedio())
+                .thenReturn(new BigDecimal(custoMedio));
         lenient().when(produto.getAtivo()).thenReturn(ativo);
-        when(produtoRepository.findByIdForUpdate(id)).thenReturn(Optional.of(produto));
+
+        when(produtoRepository.findByIdForUpdate(id))
+                .thenReturn(Optional.of(produto));
+
         return produto;
     }
 
-    private ItemCompraRequest item(UUID produtoId, String quantidade, String custo) {
-        ItemCompraRequest item = mock(ItemCompraRequest.class);
-        lenient().when(item.produtoId()).thenReturn(produtoId);
-        lenient().when(item.quantidade()).thenReturn(new BigDecimal(quantidade));
-        lenient().when(item.custoUnitario()).thenReturn(new BigDecimal(custo));
-        return item;
+    private ItemCompraRequest item(
+            UUID produtoId,
+            String quantidade,
+            String custo
+    ) {
+        return new ItemCompraRequest(
+                produtoId,
+                new BigDecimal(quantidade),
+                new BigDecimal(custo)
+        );
     }
 
     private CompraRequest request(ItemCompraRequest... itens) {
-        CompraRequest request = mock(CompraRequest.class);
-        lenient().when(request.fornecedorId()).thenReturn(fornecedorId);
-        lenient().when(request.itens()).thenReturn(List.of(itens));
-        return request;
+        return new CompraRequest(
+                fornecedorId,
+                LocalDate.of(2026, 12, 27),
+                List.of(itens)
+        );
     }
 
     private void salvarComId() {
-        when(compraRepository.save(any(Compra.class))).thenAnswer(invocacao -> {
-            Compra compra = invocacao.getArgument(0);
-            ReflectionTestUtils.setField(compra, "id", UUID.randomUUID());
-            return compra;
-        });
+        when(compraRepository.save(any(Compra.class)))
+                .thenAnswer(invocacao -> {
+                    Compra compra = invocacao.getArgument(0);
+                    ReflectionTestUtils.setField(
+                            compra,
+                            "id",
+                            UUID.randomUUID()
+                    );
+                    return compra;
+                });
     }
 
     private Compra compraExistente() {
         Compra compra = new Compra();
         compra.setFornecedor(mock(Fornecedor.class));
         compra.setStatus(StatusCompra.CONFIRMADA);
+        compra.setData(LocalDate.of(2026, 12, 27));
         compra.setTotal(new BigDecimal("10.00"));
         return compra;
     }
