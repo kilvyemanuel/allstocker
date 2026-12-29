@@ -90,14 +90,14 @@ export default function CompraForm({ aoSalvar }: { aoSalvar: () => void }) {
                     <div className="mt-3 flex items-end gap-3">
                         <label className="flex-1 font-semibold">
                             Quantidade
-                            <input type="number" min="1" step="1" className={campo} required
+                            <input type="number" min="0.001" step="0.001" className={campo} required
                                    value={item.quantidade}
                                    onChange={e => alterar(item.chave, { quantidade: e.target.value })} />
                         </label>
 
                         <label className="flex-1 font-semibold">
                             Custo unitário
-                            <input type="number" min="0" step="0.01" className={campo} required
+                            <input type="number" min="0" step="0.0001" className={campo} required
                                    value={item.custoUnitario}
                                    onChange={e => alterar(item.chave, { custoUnitario: e.target.value })} />
                         </label>
