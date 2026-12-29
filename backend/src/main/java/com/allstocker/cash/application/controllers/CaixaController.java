@@ -27,7 +27,19 @@ public class CaixaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(caixaService.abrir(req, id(jwt)));
     }
 
+    @GetMapping("/{caixaId}")
+    @PreAuthorize("hasAnyRole('CAIXA', 'FINANCEIRO')")
+    public CaixaResponse buscar(@PathVariable UUID caixaId, @AuthenticationPrincipal Jwt jwt) {
+        boolean veTodos = veTodos(jwt);
+        return caixaService.buscar(caixaId, id(jwt), veTodos);
+    }
+
     private UUID id(Jwt jwt) {
         return UUID.fromString(jwt.getSubject());
+    }
+
+    private boolean veTodos(Jwt jwt) {
+        return "ADMIN".equals(jwt.getClaimAsString("perfil")) ||
+                "FINANCEIRO".equals(jwt.getClaimAsString("perfil"));
     }
 }
