@@ -2,7 +2,11 @@ import { Route, Routes } from 'react-router'
 import ProtectedRoute from './auth/ProtectedRoute'
 import AdminRoute from './auth/AdminRoute'
 import PerfilRoute from './auth/PerfilRoute'
-import { perfisClientes, perfisFornecedores } from './auth/permissoes'
+import {
+    perfisClientes,
+    perfisFornecedores,
+    perfisEstoque
+} from './auth/permissoes'
 
 import Layout from './components/Layout'
 import LoginPage from './features/auth/LoginPage'
@@ -12,6 +16,7 @@ import ProdutosPage from './features/produtos/ProdutosPage'
 import ClientesPage from './features/clientes/ClientesPage'
 import FornecedoresPage from './features/fornecedores/FornecedoresPage'
 import UsuariosPage from './features/usuarios/UsuariosPage'
+import EstoquePage from './features/estoque/EstoquePage'
 
 export default function App() {
     return (
@@ -35,6 +40,10 @@ export default function App() {
 
                     <Route element={<AdminRoute />}>
                         <Route path="/usuarios" element={<UsuariosPage />} />
+                    </Route>
+
+                    <Route element={<PerfilRoute permitidos={perfisEstoque} />}>
+                        <Route path="/estoque" element={<EstoquePage />} />
                     </Route>
 
                 </Route>
