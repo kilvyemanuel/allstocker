@@ -15,6 +15,8 @@ import com.allstocker.shared.config.AppProperties;
 import com.allstocker.shared.exception.NaoEncontradoException;
 import com.allstocker.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,6 +66,17 @@ public class VendaService {
                 caixaService.registrarVenda(caixa, venda.getId(), p.forma(), p.valor()));
 
         return VendaResponse.de(venda);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<VendaResponse> listar(Pageable pageable) {
+        return vendaRepository.findAll(pageable).map(VendaResponse::de);
+    }
+
+    @Transactional(readOnly = true)
+    public VendaResponse buscar(UUID id) {
+        return vendaRepository.findById(id).map(VendaResponse::de)
+                .orElseThrow(() -> new NaoEncontradoException("Venda não encontrada"));
     }
 
     private Cliente cliente(UUID id) {
