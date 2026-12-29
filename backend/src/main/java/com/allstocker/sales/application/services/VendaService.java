@@ -1,0 +1,103 @@
+package com.allstocker.sales.application.services;
+
+import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
+import com.allstocker.cash.application.services.CaixaService;
+import com.allstocker.catalog.domain.entities.Produto;
+import com.allstocker.catalog.infrastructure.repositories.ProdutoRepository;
+import com.allstocker.inventory.application.services.EstoqueService;
+import com.allstocker.inventory.domain.valueobjects.Origem;
+import com.allstocker.partner.domain.entities.Cliente;
+import com.allstocker.partner.infrastructure.repositories.ClienteRepository;
+import com.allstocker.sales.application.dtos.*;
+import com.allstocker.sales.domain.entities.Venda;
+import com.allstocker.sales.infrastructure.repositories.VendaRepository;
+import com.allstocker.shared.config.AppProperties;
+import com.allstocker.shared.exception.NaoEncontradoException;
+import com.allstocker.shared.exception.RegraDeNegocioException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.util.HashMap;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class VendaService {
+    private final VendaRepository vendaRepository;
+    private final ProdutoRepository produtoRepository;
+    private final ClienteRepository clienteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final EstoqueService estoqueService;
+    private final CaixaService caixaService;
+    private final AppProperties properties;
+    private final Clock clock;
+
+    public VendaResponse confirmar(VendaRequest req, UUID usuarioId, boolean admin) {
+        if (req.parcelas() != null && !req.parcelas().isEmpty())
+            throw new RegraDeNegocioException("Venda a prazo ainda não está disponível");
+
+        var venda = Venda.nova(cliente(req.clienteId()),
+                usuarioRepository.getReferenceById(usuarioId), clock.instant());
+
+        // Trava os produtos sempre na mesma ordem, para evitar deadlock
+        var produtos = new HashMap<UUID, Produto>();
+        req.itens().stream().map(ItemRequest::produtoId).distinct().sorted()
+                .forEach(id -> produtos.put(id, travarProduto(id)));
+        req.itens().forEach(i -> venda.adicionarItem(produtos.get(i.produtoId()), i.quantidade()));
+
+        aplicarDesconto(venda, req.desconto(), admin);
+        validarPagamentos(venda, req);
+        req.pagamentos().forEach(p -> venda.adicionarPagamento(p.forma(), p.valor()));
+
+        var caixa = req.pagamentos().isEmpty() ? null : caixaService.travarCaixaAberto(usuarioId);
+        venda.vincularCaixa(caixa);
+        vendaRepository.save(venda); // gera o id usado como origem das movimentações
+
+        var origem = new Origem("VENDA", venda.getId(), usuarioId, null);
+        venda.getItens().forEach(i ->
+                estoqueService.movimentar(i.getProduto().getId(), i.getQuantidade().negate(), origem));
+        req.pagamentos().forEach(p ->
+                caixaService.registrarVenda(caixa, venda.getId(), p.forma(), p.valor()));
+
+        return VendaResponse.de(venda);
+    }
+
+    private Cliente cliente(UUID id) {
+        if (id == null) return null;
+        var cliente = clienteRepository.findById(id)
+                .orElseThrow(() -> new NaoEncontradoException("Cliente não encontrado"));
+        if (!cliente.isAtivo()) throw new RegraDeNegocioException("Cliente inativo");
+        return cliente;
+    }
+
+    private Produto travarProduto(UUID id) {
+        var produto = produtoRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NaoEncontradoException("Produto não encontrado"));
+        if (!Boolean.TRUE.equals(produto.getAtivo()))
+            throw new RegraDeNegocioException("Produto inativo: " + produto.getSku());
+        return produto;
+    }
+
+    private void aplicarDesconto(Venda venda, BigDecimal desconto, boolean admin) {
+        if (desconto == null) return;
+        var subtotal = venda.subtotal();
+        var limite = subtotal.multiply(properties.descontoMaximoVendedor()).movePointLeft(2);
+        if (desconto.compareTo(subtotal) > 0 || (!admin && desconto.compareTo(limite) > 0))
+            throw new RegraDeNegocioException("Desconto acima do permitido");
+
+        venda.aplicarDesconto(desconto);
+    }
+
+    private void validarPagamentos(Venda venda, VendaRequest req) {
+        var soma = req.pagamentos().stream().map(PagamentoRequest::valor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (soma.compareTo(venda.getTotal()) != 0)
+            throw new RegraDeNegocioException(
+                    "A soma dos pagamentos deve ser igual ao total: " + venda.getTotal());
+    }
+}
