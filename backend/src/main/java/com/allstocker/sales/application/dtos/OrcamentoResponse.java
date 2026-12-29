@@ -1,6 +1,5 @@
 package com.allstocker.sales.application.dtos;
 
-import com.allstocker.sales.domain.entities.Orcamento;
 import com.allstocker.sales.domain.enums.StatusOrcamento;
 
 import java.math.BigDecimal;
@@ -18,22 +17,4 @@ public record OrcamentoResponse(
         BigDecimal total,
         Instant criadoEm,
         List<ItemOrcamentoResponse> itens
-)
-{
-    public static OrcamentoResponse fromEntity(Orcamento orcamento) {
-        List<ItemOrcamentoResponse> itensResponse = orcamento.getItens().stream()
-                .map(ItemOrcamentoResponse::fromEntity)
-                .toList();
-
-        return new OrcamentoResponse(
-                orcamento.getId(),
-                orcamento.getCliente().getId(),
-                orcamento.getValidade(),
-                orcamento.getStatus(),
-                orcamento.getDesconto(),
-                orcamento.getTotal(),
-                orcamento.getCriadoEm(),
-                itensResponse
-        );
-    }
-}
+) {}

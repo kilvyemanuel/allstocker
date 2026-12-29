@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -95,7 +96,7 @@ public class OrcamentoService {
                 .distinct()
                 .sorted(Comparator.naturalOrder())
                 .forEach(produtoId -> {
-                    Produto produto = produtoRepository.findByIdForUpdate(produtoId)
+                    Produto produto = produtoRepository.findById(produtoId)
                             .orElseThrow(() ->
                                     new NaoEncontradoException(
                                             "Produto não encontrado: " + produtoId
@@ -148,9 +149,9 @@ public class OrcamentoService {
 
             orcamento.getItens().add(item);
 
-            subtotal = subtotal.add(
-                    itemRequest.quantidade().multiply(precoUnitario)
-            );
+            subtotal = subtotal.add(itemRequest.quantidade()
+                    .multiply(precoUnitario)
+                    .setScale(2, RoundingMode.HALF_UP));
         }
 
         return subtotal;

@@ -13,7 +13,6 @@ public record OrcamentoRequest(
         UUID clienteId,
 
         @NotNull
-        @FutureOrPresent
         LocalDate validade,
 
         @NotNull
@@ -21,8 +20,5 @@ public record OrcamentoRequest(
         BigDecimal desconto,
 
         @NotEmpty
-        List<@Valid ItemRequest> itens
-
-
-
+        List<@NotNull @Valid ItemRequest> itens
 ) {}
