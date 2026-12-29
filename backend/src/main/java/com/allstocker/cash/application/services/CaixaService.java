@@ -15,6 +15,8 @@ import com.allstocker.shared.exception.ConflitoException;
 import com.allstocker.shared.exception.NaoEncontradoException;
 import com.allstocker.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +46,14 @@ public class CaixaService {
     @Transactional(readOnly = true)
     public CaixaResponse buscar(UUID id, UUID usuarioId, boolean veTodos) {
         return responder(permitido(caixaRepository.findById(id), usuarioId, veTodos));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CaixaResponse> listar(UUID usuarioId, boolean veTodos, Pageable pageable) {
+        var caixas = veTodos
+                ? caixaRepository.findAll(pageable)
+                : caixaRepository.findByOperadorId(usuarioId, pageable);
+        return caixas.map(this::responder);
     }
 
     public CaixaResponse movimentar(UUID id, MovimentoRequest req, UUID usuarioId, boolean veTodos) {

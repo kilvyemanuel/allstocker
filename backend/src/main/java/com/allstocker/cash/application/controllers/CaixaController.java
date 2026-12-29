@@ -5,7 +5,11 @@ import com.allstocker.cash.application.dtos.CaixaResponse;
 import com.allstocker.cash.application.dtos.MovimentoRequest;
 import com.allstocker.cash.application.services.CaixaService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -41,6 +45,14 @@ public class CaixaController {
                                     @AuthenticationPrincipal Jwt jwt) {
         var resposta = caixaService.movimentar(caixaId, req, id(jwt), veTodos(jwt));
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('CAIXA', 'FINANCEIRO')")
+    public Page<CaixaResponse> listar(@RequestParam(defaultValue = "0") @Min(0) int page,
+                                      @AuthenticationPrincipal Jwt jwt) {
+        var ordem = Sort.by(Sort.Direction.DESC, "abertoEm", "id");
+        return caixaService.listar(id(jwt), veTodos(jwt), PageRequest.of(page, 10, ordem));
     }
 
     private UUID id(Jwt jwt) {
