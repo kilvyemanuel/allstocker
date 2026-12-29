@@ -17,6 +17,8 @@ export default defineConfig({
       '/usuarios': api,
       '/categorias': api,
       '/produtos': api,
+      '/clientes': api,
+      '/fornecedores': api,
     },
   },
 

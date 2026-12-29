@@ -1,11 +1,16 @@
-import { Package, Tags, Users, type LucideIcon } from 'lucide-react'
+import { Package, Tags, Users, Truck, UserCog, type LucideIcon } from 'lucide-react'
+import {
+    podeAcessar,
+    perfisClientes,
+    perfisFornecedores
+} from '../auth/permissoes'
 
 type ItemMenu = {
     para: string
     texto: string
     icone: LucideIcon
     descricao: string
-    somenteAdmin?: boolean
+    perfisPermitidos?: readonly string[]
 }
 
 export const menu: { grupo: string; itens: ItemMenu[] }[] = [
@@ -25,12 +30,26 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
                 descricao: 'Organize os produtos por categoria.'
             },
             {
+                para: '/clientes',
+                texto: 'Clientes',
+                icone: Users,
+                descricao: 'Gerencie os cadastros de clientes.',
+                perfisPermitidos: perfisClientes
+            },
+            {
+                para: '/fornecedores',
+                texto: 'Fornecedores',
+                icone: Truck,
+                descricao: 'Gerencie os cadastros de fornecedores.',
+                perfisPermitidos: perfisFornecedores
+            },
+            {
                 para: '/usuarios',
                 texto: 'Usuários',
-                icone: Users,
+                icone: UserCog,
                 descricao: 'Gerencie os usuários e seus perfis de acesso.',
-                somenteAdmin: true
-            },
+                perfisPermitidos: [] // só ADMIN
+            }
         ],
     },
 ]
@@ -39,7 +58,7 @@ export function menuPorPerfil(perfil?: string) {
     return menu.map(secao => ({
         ...secao,
         itens: secao.itens.filter(item =>
-            !item.somenteAdmin || perfil === 'ADMIN'
+            podeAcessar(perfil, item.perfisPermitidos)
         )
     })).filter(secao => secao.itens.length > 0)
 }
