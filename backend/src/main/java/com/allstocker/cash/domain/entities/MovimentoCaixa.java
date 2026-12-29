@@ -40,6 +40,12 @@ public class MovimentoCaixa {
     @Column(nullable = false)
     private BigDecimal valor;
 
+    @Column(name = "origem_tipo")
+    private String origemTipo;
+
+    @Column(name = "origem_id")
+    private UUID origemId;
+
     @Column(name = "criado_em", nullable = false)
     private Instant criadoEm;
 
@@ -51,6 +57,15 @@ public class MovimentoCaixa {
         movimento.forma = FormaPagamento.DINHEIRO;
         movimento.valor = valor;
         movimento.criadoEm = agora;
+        return movimento;
+    }
+
+    public static MovimentoCaixa daVenda(Caixa caixa, UUID vendaId, FormaPagamento forma,
+                                         BigDecimal valor, Instant agora) {
+        var movimento = emDinheiro(caixa, TipoMovimentoCaixa.VENDA, valor, agora);
+        movimento.forma = forma;
+        movimento.origemTipo = "VENDA";
+        movimento.origemId = vendaId;
         return movimento;
     }
 }
