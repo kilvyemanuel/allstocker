@@ -3,15 +3,22 @@ package com.allstocker.cash.application.services;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
 import com.allstocker.cash.application.dtos.AbrirCaixaRequest;
 import com.allstocker.cash.application.dtos.CaixaResponse;
+import com.allstocker.cash.application.dtos.MovimentoRequest;
 import com.allstocker.cash.domain.entities.Caixa;
+import com.allstocker.cash.domain.entities.MovimentoCaixa;
+import com.allstocker.cash.domain.enums.FormaPagamento;
 import com.allstocker.cash.domain.enums.StatusCaixa;
+import com.allstocker.cash.domain.enums.TipoMovimentoCaixa;
 import com.allstocker.cash.infrastructure.repositories.CaixaRepository;
+import com.allstocker.cash.infrastructure.repositories.MovimentoCaixaRepository;
 import com.allstocker.shared.exception.ConflitoException;
 import com.allstocker.shared.exception.NaoEncontradoException;
+import com.allstocker.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +28,7 @@ import java.util.UUID;
 @Transactional
 public class CaixaService {
     private final CaixaRepository caixaRepository;
+    private final MovimentoCaixaRepository movimentoRepository;
     private final UsuarioRepository usuarioRepository;
     private final Clock clock;
 
@@ -38,6 +46,25 @@ public class CaixaService {
         return responder(permitido(caixaRepository.findById(id), usuarioId, veTodos));
     }
 
+    public CaixaResponse movimentar(UUID id, MovimentoRequest req, UUID usuarioId, boolean veTodos) {
+        // A trava impede que duas sangrias usem o mesmo dinheiro
+        var caixa = permitido(caixaRepository.findByIdForUpdate(id), usuarioId, veTodos);
+        if (!caixa.aberto())
+            throw new ConflitoException("O caixa está fechado");
+
+        var valor = switch (req.tipo()) {
+            case SUPRIMENTO -> req.valor();
+            case SANGRIA -> req.valor().negate();
+            default -> throw new RegraDeNegocioException("Informe SUPRIMENTO ou SANGRIA");
+        };
+
+        if (req.tipo() == TipoMovimentoCaixa.SANGRIA && req.valor().compareTo(esperado(caixa)) > 0)
+            throw new RegraDeNegocioException("A sangria é maior que o dinheiro em caixa");
+
+        movimentoRepository.save(MovimentoCaixa.emDinheiro(caixa, req.tipo(), valor, clock.instant()));
+        return responder(caixa);
+    }
+
     // Caixa de outro operador responde como inexistente
     private Caixa permitido(Optional<Caixa> caixa, UUID usuarioId, boolean veTodos) {
         return caixa
@@ -45,8 +72,12 @@ public class CaixaService {
                 .orElseThrow(() -> new NaoEncontradoException("Caixa não encontrado"));
     }
 
+    private BigDecimal esperado(Caixa caixa) {
+        return caixa.getSaldoInicial()
+                .add(movimentoRepository.somarPorForma(caixa.getId(), FormaPagamento.DINHEIRO));
+    }
+
     private CaixaResponse responder(Caixa caixa) {
-        // Sem movimentos ainda, o esperado é o saldo inicial
-        return CaixaResponse.de(caixa, caixa.getSaldoInicial());
+        return CaixaResponse.de(caixa, esperado(caixa));
     }
 }

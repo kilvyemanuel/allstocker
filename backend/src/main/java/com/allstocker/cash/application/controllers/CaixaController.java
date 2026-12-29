@@ -2,6 +2,7 @@ package com.allstocker.cash.application.controllers;
 
 import com.allstocker.cash.application.dtos.AbrirCaixaRequest;
 import com.allstocker.cash.application.dtos.CaixaResponse;
+import com.allstocker.cash.application.dtos.MovimentoRequest;
 import com.allstocker.cash.application.services.CaixaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +31,16 @@ public class CaixaController {
     @GetMapping("/{caixaId}")
     @PreAuthorize("hasAnyRole('CAIXA', 'FINANCEIRO')")
     public CaixaResponse buscar(@PathVariable UUID caixaId, @AuthenticationPrincipal Jwt jwt) {
-        boolean veTodos = veTodos(jwt);
-        return caixaService.buscar(caixaId, id(jwt), veTodos);
+        return caixaService.buscar(caixaId, id(jwt), veTodos(jwt));
+    }
+
+    @PreAuthorize("hasRole('CAIXA')")
+    @PostMapping("/{caixaId}/movimentos")
+    public ResponseEntity<CaixaResponse> movimentar(@PathVariable UUID caixaId,
+                                    @Valid @RequestBody MovimentoRequest req,
+                                    @AuthenticationPrincipal Jwt jwt) {
+        var resposta = caixaService.movimentar(caixaId, req, id(jwt), veTodos(jwt));
+        return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
     private UUID id(Jwt jwt) {
