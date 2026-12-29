@@ -25,9 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -57,17 +58,27 @@ public class CompraService {
         compra.setStatus(StatusCompra.CONFIRMADA);
         compra.setUsuarioId(usuarioId);
 
-        BigDecimal total = BigDecimal.ZERO;
         List<ItemCompraRequest> itensOrdenados = request.itens().stream()
                 .sorted(Comparator.comparing(ItemCompraRequest::produtoId))
                 .toList();
 
-        List<Produto> produtos = new ArrayList<>();
+        Map<UUID, BigDecimal> saldosAcumulados = new HashMap<>();
+        Map<UUID, BigDecimal> custosMediosAcumulados = new HashMap<>();
+        Map<UUID, Produto> produtos = new HashMap<>();
+
+        BigDecimal total = BigDecimal.ZERO;
 
         for (ItemCompraRequest itemRequest : itensOrdenados) {
-            Produto produto = produtoRepository.findByIdForUpdate(itemRequest.produtoId())
-                    .orElseThrow(() ->
-                            new NaoEncontradoException("Produto não encontrado"));
+            UUID produtoId = itemRequest.produtoId();
+
+            Produto produto = produtos.computeIfAbsent(
+                    produtoId,
+                    id -> produtoRepository.findByIdForUpdate(id)
+                            .orElseThrow(() ->
+                                    new NaoEncontradoException(
+                                            "Produto não encontrado"
+                                    ))
+            );
 
             if (!Boolean.TRUE.equals(produto.getAtivo())) {
                 throw new RegraDeNegocioException(
@@ -75,15 +86,29 @@ public class CompraService {
                 );
             }
 
+            BigDecimal saldoAnterior = saldosAcumulados.getOrDefault(
+                    produtoId,
+                    produto.getSaldo()
+            );
+
+            BigDecimal custoMedioAnterior = custosMediosAcumulados.getOrDefault(
+                    produtoId,
+                    produto.getCustoMedio()
+            );
+
             BigDecimal custoMedioNovo = calcularCustoMedio(
-                    produto.getSaldo(),
-                    produto.getCustoMedio(),
+                    saldoAnterior,
+                    custoMedioAnterior,
                     itemRequest.quantidade(),
                     itemRequest.custoUnitario()
             );
 
+            BigDecimal saldoNovo = saldoAnterior.add(itemRequest.quantidade());
+
+            saldosAcumulados.put(produtoId, saldoNovo);
+            custosMediosAcumulados.put(produtoId, custoMedioNovo);
+
             produto.setCustoMedio(custoMedioNovo);
-            produtos.add(produto);
 
             ItemCompra item = new ItemCompra();
             item.setCompra(compra);
@@ -99,13 +124,16 @@ public class CompraService {
 
         Compra compraSalva = compraRepository.save(compra);
 
-        for (int i = 0; i < itensOrdenados.size(); i++) {
-            ItemCompraRequest itemRequest = itensOrdenados.get(i);
-
+        for (ItemCompraRequest itemRequest : itensOrdenados) {
             estoqueService.movimentar(
                     itemRequest.produtoId(),
                     itemRequest.quantidade(),
-                    new Origem("COMPRA", compraSalva.getId(), usuarioId, null)
+                    new Origem(
+                            "COMPRA",
+                            compraSalva.getId(),
+                            usuarioId,
+                            null
+                    )
             );
         }
 
@@ -133,19 +161,20 @@ public class CompraService {
             BigDecimal quantidadeComprada,
             BigDecimal custoNovo
     ) {
-        BigDecimal valorEstoqueAtual = saldoAtual.multiply(custoMedioAtual);
-        BigDecimal valorCompra = quantidadeComprada.multiply(custoNovo);
-        BigDecimal saldoDepoisDaCompra = saldoAtual.add(quantidadeComprada);
+        BigDecimal quantidadeTotal = saldoAtual.add(quantidadeComprada);
 
-        if (saldoDepoisDaCompra.signum() <= 0) {
+        if (quantidadeTotal.signum() <= 0) {
             throw new ConflitoException(
                     "O saldo após a compra precisa ser maior que zero"
             );
         }
 
+        BigDecimal valorEstoqueAtual = saldoAtual.multiply(custoMedioAtual);
+        BigDecimal valorCompra = quantidadeComprada.multiply(custoNovo);
+
         return valorEstoqueAtual
                 .add(valorCompra)
-                .divide(saldoDepoisDaCompra, 4, RoundingMode.HALF_UP);
+                .divide(quantidadeTotal, 4, RoundingMode.HALF_UP);
     }
 
     private CompraResponse converter(Compra compra) {
