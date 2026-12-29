@@ -5,6 +5,8 @@ import LoginPage from './features/auth/LoginPage'
 import CategoriasPage from './features/categorias/CategoriasPage'
 import HomePage from './features/home/HomePage'
 import ProdutosPage from './features/produtos/ProdutosPage'
+import UsuariosPage from './features/usuarios/UsuariosPage'
+import AdminRoute from './auth/AdminRoute'
 
 export default function App() {
     return (
@@ -16,6 +18,9 @@ export default function App() {
                     <Route path="/" element={<HomePage />} />
                     <Route path="/produtos" element={<ProdutosPage />} />
                     <Route path="/categorias" element={<CategoriasPage />} />
+                    <Route element={<AdminRoute />}>
+                        <Route path="/usuarios" element={<UsuariosPage />} />
+                    </Route>
                 </Route>
             </Route>
         </Routes>
