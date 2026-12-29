@@ -17,6 +17,6 @@ public record CompraRequest(
         LocalDate data,
 
         @NotEmpty
-        List<@Valid ItemCompraRequest> itens
+        List<@NotNull @Valid  ItemCompraRequest> itens
 
 ) {}
