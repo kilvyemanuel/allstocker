@@ -1,7 +1,8 @@
-import { Package, Tags, Users, Truck, UserCog, type LucideIcon } from 'lucide-react'
+import { Package, Tags, Users, Truck, UserCog, ShoppingCart, type LucideIcon } from 'lucide-react'
 import {
     podeAcessar,
     perfisClientes,
+    perfisCompras,
     perfisFornecedores
 } from '../auth/permissoes'
 
@@ -49,6 +50,18 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
                 icone: UserCog,
                 descricao: 'Gerencie os usuários e seus perfis de acesso.',
                 perfisPermitidos: [] // só ADMIN
+            }
+        ],
+    },
+    {
+        grupo: 'Estoque',
+        itens: [
+            {
+                para: '/compras',
+                texto: 'Compras',
+                icone: ShoppingCart,
+                descricao: 'Registre compras e entradas no estoque.',
+                perfisPermitidos: perfisCompras
             }
         ],
     },

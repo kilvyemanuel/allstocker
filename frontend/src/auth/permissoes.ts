@@ -2,6 +2,8 @@ export const perfisClientes = ['VENDEDOR', 'CAIXA']
 
 export const perfisFornecedores = ['ESTOQUISTA', 'FINANCEIRO']
 
+export const perfisCompras = ['ESTOQUISTA']
+
 export function podeAcessar(
     perfil: string | undefined,
     permitidos?: readonly string[]
