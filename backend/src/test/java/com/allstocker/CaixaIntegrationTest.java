@@ -23,7 +23,7 @@ import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Import(TestcontainersConfiguration.class)
@@ -61,6 +61,17 @@ class CaixaIntegrationTest {
     }
 
     @Test
+    void caixaDeOutroOperadorRetorna404MasAdminAcessa() throws Exception {
+        abrir("10");
+        var id = caixaId();
+
+        mvc.perform(get("/caixas/{id}", id).with(como(UUID.randomUUID(), "CAIXA")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/caixas/{id}", id).with(como(UUID.randomUUID(), "ADMIN")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void vendedorNaoAbreCaixa() throws Exception {
         mvc.perform(post("/caixas/abrir").with(como(operador.getId(), "VENDEDOR"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"saldoInicial\":10}"))
@@ -71,6 +82,10 @@ class CaixaIntegrationTest {
         return mvc.perform(post("/caixas/abrir").with(como(operador.getId(), "CAIXA"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"saldoInicial\":%s}".formatted(saldo)));
+    }
+
+    private UUID caixaId() {
+        return caixaRepository.findAll().getFirst().getId();
     }
 
     private RequestPostProcessor como(UUID id, String perfil) {
