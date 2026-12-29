@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -73,6 +74,18 @@ public class CaixaService {
 
         movimentoRepository.save(MovimentoCaixa.emDinheiro(caixa, req.tipo(), valor, clock.instant()));
         return responder(caixa);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Caixa travarCaixaAberto(UUID operadorId) {
+        return caixaRepository.findByOperadorIdAndStatus(operadorId, StatusCaixa.ABERTO)
+                .orElseThrow(() -> new ConflitoException("Abra um caixa para receber o pagamento"));
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarVenda(Caixa caixa, UUID vendaId, FormaPagamento forma, BigDecimal valor) {
+        movimentoRepository.save(
+                MovimentoCaixa.daVenda(caixa, vendaId, forma, valor, clock.instant()));
     }
 
     // Caixa de outro operador responde como inexistente

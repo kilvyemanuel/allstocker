@@ -5,6 +5,7 @@ import {
     Truck,
     UserCog,
     Warehouse,
+    ShoppingCart,
     type LucideIcon
 } from 'lucide-react'
 
@@ -12,6 +13,7 @@ import {
     podeAcessar,
     perfisClientes,
     perfisFornecedores,
+    perfisCompras,
     perfisEstoque
 } from '../auth/permissoes'
 
@@ -24,57 +26,64 @@ type ItemMenu = {
 }
 
 export const menu: { grupo: string; itens: ItemMenu[] }[] = [
-    {
-        grupo: 'Cadastros',
-        itens: [
-            {
-                para: '/produtos',
-                texto: 'Produtos',
-                icone: Package,
-                descricao: 'Consulte preços e saldos e cadastre produtos.'
-            },
-            {
-                para: '/categorias',
-                texto: 'Categorias',
-                icone: Tags,
-                descricao: 'Organize os produtos por categoria.'
-            },
-            {
-                para: '/clientes',
-                texto: 'Clientes',
-                icone: Users,
-                descricao: 'Gerencie os cadastros de clientes.',
-                perfisPermitidos: perfisClientes
-            },
-            {
-                para: '/fornecedores',
-                texto: 'Fornecedores',
-                icone: Truck,
-                descricao: 'Gerencie os cadastros de fornecedores.',
-                perfisPermitidos: perfisFornecedores
-            },
-            {
-                para: '/usuarios',
-                texto: 'Usuários',
-                icone: UserCog,
-                descricao: 'Gerencie os usuários e seus perfis de acesso.',
-                perfisPermitidos: [] // só ADMIN
-            }
-        ],
-    },
-    {
-        grupo: 'Operações',
-        itens: [
-            {
-                para: '/estoque',
-                texto: 'Estoque',
-                icone: Warehouse,
-                descricao: 'Consulte saldos, movimentações e realize ajustes.',
-                perfisPermitidos: perfisEstoque
-            }
-        ],
-    },
-]
+  {
+    grupo: 'Cadastros',
+    itens: [
+      {
+        para: '/produtos',
+        texto: 'Produtos',
+        icone: Package,
+        descricao: 'Consulte preços e saldos e cadastre produtos.',
+      },
+      {
+        para: '/categorias',
+        texto: 'Categorias',
+        icone: Tags,
+        descricao: 'Organize os produtos por categoria.',
+      },
+      {
+        para: '/clientes',
+        texto: 'Clientes',
+        icone: Users,
+        descricao: 'Gerencie os cadastros de clientes.',
+        perfisPermitidos: perfisClientes,
+      },
+      {
+        para: '/fornecedores',
+        texto: 'Fornecedores',
+        icone: Truck,
+        descricao: 'Gerencie os cadastros de fornecedores.',
+        perfisPermitidos: perfisFornecedores,
+      },
+      {
+        para: '/usuarios',
+        texto: 'Usuários',
+        icone: UserCog,
+        descricao: 'Gerencie os usuários e seus perfis de acesso.',
+        perfisPermitidos: [], // só ADMIN
+      },
+    ],
+  },
+  {
+    grupo: 'Estoque',
+    itens: [
+      {
+        para: '/estoque',
+        texto: 'Estoque',
+        icone: Warehouse,
+        descricao: 'Consulte saldos, movimentações e realize ajustes.',
+        perfisPermitidos: perfisEstoque,
+      },
+      {
+        para: '/compras',
+        texto: 'Compras',
+        icone: ShoppingCart,
+        descricao: 'Registre compras e entradas no estoque.',
+        perfisPermitidos: perfisCompras,
+      },
+    ],
+  },
+];
 
 export function menuPorPerfil(perfil?: string) {
     return menu.map(secao => ({

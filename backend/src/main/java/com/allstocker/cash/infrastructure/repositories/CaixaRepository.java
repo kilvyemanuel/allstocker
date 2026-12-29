@@ -21,4 +21,7 @@ public interface CaixaRepository extends JpaRepository<Caixa, UUID> {
     Optional<Caixa> findByIdForUpdate(@Param("id") UUID id);
 
     Page<Caixa> findByOperadorId(UUID operadorId, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Caixa> findByOperadorIdAndStatus(UUID operadorId, StatusCaixa status);
 }
