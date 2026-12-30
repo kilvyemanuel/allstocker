@@ -1,5 +1,7 @@
 package com.allstocker.sales.application.services;
 
+import com.allstocker.finance.application.services.FinanceiroService;
+import java.util.stream.Stream;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
 import com.allstocker.cash.application.services.CaixaService;
 import com.allstocker.catalog.domain.entities.Produto;
@@ -39,12 +41,11 @@ public class VendaService {
     private final UsuarioRepository usuarioRepository;
     private final EstoqueService estoqueService;
     private final CaixaService caixaService;
+    private final FinanceiroService financeiroService;
     private final AppProperties properties;
     private final Clock clock;
 
     public VendaResponse confirmar(VendaRequest req, UUID usuarioId, boolean admin) {
-        recusarParcelas(req.parcelas());
-
         var venda = Venda.nova(cliente(req.clienteId()),
                 usuarioRepository.getReferenceById(usuarioId), clock.instant());
 
@@ -53,12 +54,10 @@ public class VendaService {
         req.itens().forEach(i -> venda.adicionarItem(produtos.get(i.produtoId()), i.quantidade()));
 
         aplicarDesconto(venda, req.desconto(), admin);
-        return concluir(venda, req.pagamentos(), usuarioId);
+        return concluir(venda, req.pagamentos(), req.parcelas(), usuarioId);
     }
 
     public VendaResponse converter(Orcamento orcamento, ConversaoRequest req, UUID usuarioId) {
-        recusarParcelas(req.parcelas());
-
         var venda = Venda.nova(orcamento.getCliente(),
                 usuarioRepository.getReferenceById(usuarioId), clock.instant());
 
@@ -71,11 +70,17 @@ public class VendaService {
         venda.aplicarDesconto(orcamento.getDesconto());
         venda.vincularOrcamento(orcamento);
 
-        return concluir(venda, req.pagamentos(), usuarioId);
+        return concluir(venda, req.pagamentos(), req.parcelas(), usuarioId);
     }
 
-    private VendaResponse concluir(Venda venda, List<PagamentoRequest> pagamentos, UUID usuarioId) {
-        validarPagamentos(venda, pagamentos);
+    private VendaResponse concluir(Venda venda, List<PagamentoRequest> pagamentos,
+                                   List<ParcelaRequest> informadas, UUID usuarioId) {
+        List<ParcelaRequest> parcelas = informadas == null ? List.of() : informadas;
+
+        if (!parcelas.isEmpty() && venda.getCliente() == null)
+            throw new RegraDeNegocioException("Venda a prazo exige cliente");
+
+        validarSoma(venda, pagamentos, parcelas);
         pagamentos.forEach(p -> venda.adicionarPagamento(p.forma(), p.valor()));
 
         var caixa = pagamentos.isEmpty() ? null : caixaService.travarCaixaAberto(usuarioId);
@@ -87,6 +92,7 @@ public class VendaService {
                 estoqueService.movimentar(i.getProduto().getId(), i.getQuantidade().negate(), origem));
         pagamentos.forEach(p ->
                 caixaService.registrarVenda(caixa, venda.getId(), p.forma(), p.valor()));
+        financeiroService.gerarParcelas(venda, parcelas);
 
         return VendaResponse.de(venda);
     }
@@ -116,11 +122,6 @@ public class VendaService {
         return produtos;
     }
 
-    private void recusarParcelas(List<ParcelaRequest> parcelas) {
-        if (parcelas != null && !parcelas.isEmpty())
-            throw new RegraDeNegocioException("Venda a prazo ainda não está disponível");
-    }
-
     private Produto travarProduto(UUID id) {
         var produto = produtoRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NaoEncontradoException("Produto não encontrado"));
@@ -139,12 +140,15 @@ public class VendaService {
         venda.aplicarDesconto(desconto);
     }
 
-    private void validarPagamentos(Venda venda, List<PagamentoRequest> pagamentos) {
-        var soma = pagamentos.stream().map(PagamentoRequest::valor)
+    private void validarSoma(Venda venda, List<PagamentoRequest> pagamentos,
+                             List<ParcelaRequest> parcelas) {
+        var soma = Stream.concat(
+                        pagamentos.stream().map(PagamentoRequest::valor),
+                        parcelas.stream().map(ParcelaRequest::valor))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (soma.compareTo(venda.getTotal()) != 0)
             throw new RegraDeNegocioException(
-                    "A soma dos pagamentos deve ser igual ao total: " + venda.getTotal());
+                    "Pagamentos e parcelas devem somar o total: " + venda.getTotal());
     }
 }
