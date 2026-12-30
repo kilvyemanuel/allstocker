@@ -1,4 +1,4 @@
-import { Package, Tags, Users, Truck, UserCog, ShoppingCart, Wallet, ReceiptText, type LucideIcon } from 'lucide-react'
+import { Package, Tags, Users, Truck, UserCog, ShoppingCart, Wallet, FileText, ReceiptText, type LucideIcon } from 'lucide-react'
 
 import {
     podeAcessar,
@@ -6,6 +6,7 @@ import {
     perfisClientes,
     perfisCompras,
     perfisFornecedores,
+    perfisOrcamentos,
     perfisVendas
 } from '../auth/permissoes'
 
@@ -57,18 +58,6 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
         ],
     },
     {
-        grupo: 'Vendas',
-        itens: [
-            {
-                para: '/vendas/nova',
-                texto: 'Nova venda',
-                icone: ReceiptText,
-                descricao: 'Venda com leitor de código de barras, desconto e pagamentos.',
-                perfisPermitidos: perfisVendas
-            }
-        ],
-    },
-    {
         grupo: 'Estoque',
         itens: [
             {
@@ -77,6 +66,25 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
                 icone: ShoppingCart,
                 descricao: 'Registre compras e entradas no estoque.',
                 perfisPermitidos: perfisCompras
+            }
+        ],
+    },
+    {
+        grupo: 'Vendas',
+        itens: [
+            {
+                para: '/vendas/nova',
+                texto: 'Nova venda',
+                icone: ReceiptText,
+                descricao: 'Venda com leitor de código de barras, desconto e pagamentos.',
+                perfisPermitidos: perfisVendas
+            },
+            {
+                para: '/orcamentos',
+                texto: 'Orçamentos',
+                icone: FileText,
+                descricao: 'Crie, consulte, edite, cancele e converta orçamentos em vendas.',
+                perfisPermitidos: perfisOrcamentos
             }
         ],
     },
