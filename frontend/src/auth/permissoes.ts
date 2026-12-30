@@ -6,6 +6,8 @@ export const perfisCompras = ['ESTOQUISTA']
 
 export const perfisVendas = ['VENDEDOR', 'CAIXA']
 
+export const perfisCaixa = ['CAIXA', 'FINANCEIRO']
+
 export function podeAcessar(
     perfil: string | undefined,
     permitidos?: readonly string[]

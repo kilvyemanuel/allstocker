@@ -21,6 +21,7 @@ export default defineConfig({
       '/fornecedores': api,
       '/compras': api,
       '/vendas': api,
+      '/caixas' : api,
     },
   },
 
