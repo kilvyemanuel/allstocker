@@ -1,5 +1,8 @@
 package com.allstocker;
 
+import com.allstocker.finance.infrastructure.repositories.TituloRepository;
+import com.allstocker.partner.domain.entities.Cliente;
+import com.allstocker.partner.infrastructure.repositories.ClienteRepository;
 import com.allstocker.auth.domain.entities.Usuario;
 import com.allstocker.auth.domain.enums.Perfil;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
@@ -45,6 +48,8 @@ class OrcamentoIntegrationTest {
     @Autowired ProdutoRepository produtoRepository;
     @Autowired OrcamentoRepository orcamentoRepository;
     @Autowired VendaRepository vendaRepository;
+    @Autowired TituloRepository tituloRepository;
+    @Autowired ClienteRepository clienteRepository;
     @Autowired MovimentacaoRepository movimentacaoRepository;
     @Autowired CaixaRepository caixaRepository;
     @Autowired MovimentoCaixaRepository movimentoCaixaRepository;
@@ -72,8 +77,10 @@ class OrcamentoIntegrationTest {
     @AfterEach
     void limpar() {
         movimentoCaixaRepository.deleteAll();
+        tituloRepository.deleteAll();
         vendaRepository.deleteAll();
         orcamentoRepository.deleteAll();
+        clienteRepository.deleteAll();
         movimentacaoRepository.deleteAll();
         caixaRepository.deleteAll();
         produtoRepository.deleteAll();
@@ -139,7 +146,35 @@ class OrcamentoIntegrationTest {
         converter("20").andExpect(status().isConflict());
     }
 
+    @Test
+    void conversaoAPrazoGeraTitulo() throws Exception {
+        var cliente = novoCliente();
+        mvc.perform(post("/orcamentos").with(caixa())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpo("0").replaceFirst("\\{",
+                                "{\"clienteId\":\"" + cliente.getId() + "\",")))
+                .andExpect(status().isCreated());
+
+        mvc.perform(post("/orcamentos/{id}/converter", id()).with(caixa())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"pagamentos":[],"parcelas":[{"vencimento":"%s","valor":20}]}
+                                """.formatted(LocalDate.now().plusDays(30))))
+                .andExpect(status().isCreated());
+
+        assertThat(tituloRepository.count()).isEqualTo(1);
+    }
+
     // ---------- apoio ----------
+
+    private Cliente novoCliente() {
+        var cliente = new Cliente();
+        cliente.setNome("Maria");
+        cliente.setDocumento("12345678901");
+        cliente.setTelefone("79999999999");
+        cliente.setEmail("maria@teste.com");
+        return clienteRepository.save(cliente);
+    }
 
     private void abrirCaixa() {
         caixaRepository.save(Caixa.abrir(operador, BigDecimal.ZERO, Instant.now()));
