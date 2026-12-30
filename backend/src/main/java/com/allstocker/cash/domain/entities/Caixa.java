@@ -38,6 +38,17 @@ public class Caixa {
     @Column(nullable = false, length = 10)
     private StatusCaixa status;
 
+    @Column(name = "fechado_em")
+    private Instant fechadoEm;
+
+    private BigDecimal esperado;
+
+    private BigDecimal contado;
+
+    private BigDecimal diferenca;
+
+    private String justificativa;
+
     public static Caixa abrir(Usuario operador, BigDecimal saldoInicial, Instant agora) {
         var caixa = new Caixa();
         caixa.operador = operador;
@@ -45,6 +56,15 @@ public class Caixa {
         caixa.abertoEm = agora;
         caixa.status = StatusCaixa.ABERTO;
         return caixa;
+    }
+
+    public void fechar(BigDecimal esperado, BigDecimal contado, String justificativa, Instant agora) {
+        this.esperado = esperado;
+        this.contado = contado;
+        this.diferenca = contado.subtract(esperado);
+        this.justificativa = justificativa;
+        this.fechadoEm = agora;
+        this.status = StatusCaixa.FECHADO;
     }
 
     public boolean aberto() {

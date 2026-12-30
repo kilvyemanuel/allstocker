@@ -2,6 +2,7 @@ package com.allstocker.cash.application.controllers;
 
 import com.allstocker.cash.application.dtos.AbrirCaixaRequest;
 import com.allstocker.cash.application.dtos.CaixaResponse;
+import com.allstocker.cash.application.dtos.FecharCaixaRequest;
 import com.allstocker.cash.application.dtos.MovimentoRequest;
 import com.allstocker.cash.application.services.CaixaService;
 import jakarta.validation.Valid;
@@ -28,7 +29,7 @@ public class CaixaController {
     @PreAuthorize("hasRole('CAIXA')")
     @PostMapping("/abrir")
     public ResponseEntity<CaixaResponse> abrir(@Valid @RequestBody AbrirCaixaRequest req,
-                                              @AuthenticationPrincipal Jwt jwt) {
+                                               @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.CREATED).body(caixaService.abrir(req, id(jwt)));
     }
 
@@ -41,10 +42,18 @@ public class CaixaController {
     @PreAuthorize("hasRole('CAIXA')")
     @PostMapping("/{caixaId}/movimentos")
     public ResponseEntity<CaixaResponse> movimentar(@PathVariable UUID caixaId,
-                                    @Valid @RequestBody MovimentoRequest req,
-                                    @AuthenticationPrincipal Jwt jwt) {
+                                                    @Valid @RequestBody MovimentoRequest req,
+                                                    @AuthenticationPrincipal Jwt jwt) {
         var resposta = caixaService.movimentar(caixaId, req, id(jwt), veTodos(jwt));
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
+    }
+
+    @PreAuthorize("hasRole('CAIXA')")
+    @PostMapping("/{caixaId}/fechar")
+    public CaixaResponse fechar(@PathVariable UUID caixaId,
+                                @Valid @RequestBody FecharCaixaRequest req,
+                                @AuthenticationPrincipal Jwt jwt) {
+        return caixaService.fechar(caixaId, req, id(jwt), veTodos(jwt));
     }
 
     @GetMapping

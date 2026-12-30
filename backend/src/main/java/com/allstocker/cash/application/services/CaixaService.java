@@ -3,6 +3,7 @@ package com.allstocker.cash.application.services;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
 import com.allstocker.cash.application.dtos.AbrirCaixaRequest;
 import com.allstocker.cash.application.dtos.CaixaResponse;
+import com.allstocker.cash.application.dtos.FecharCaixaRequest;
 import com.allstocker.cash.application.dtos.MovimentoRequest;
 import com.allstocker.cash.domain.entities.Caixa;
 import com.allstocker.cash.domain.entities.MovimentoCaixa;
@@ -76,6 +77,24 @@ public class CaixaService {
         return responder(caixa);
     }
 
+    public CaixaResponse fechar(UUID id, FecharCaixaRequest req, UUID usuarioId, boolean veTodos) {
+        // A trava impede que uma venda ou sangria entre durante a conferência
+        var caixa = permitido(caixaRepository.findByIdForUpdate(id), usuarioId, veTodos);
+        if (!caixa.aberto())
+            throw new ConflitoException("O caixa está fechado");
+
+        var esperado = esperado(caixa);
+        var diferente = req.contado().compareTo(esperado) != 0;
+        var justificativa = req.justificativa() == null || req.justificativa().isBlank()
+                ? null : req.justificativa().trim();
+
+        if (diferente && justificativa == null)
+            throw new RegraDeNegocioException("Justifique a diferença de caixa");
+
+        caixa.fechar(esperado, req.contado(), diferente ? justificativa : null, clock.instant());
+        return responder(caixa);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public Caixa travarCaixaAberto(UUID operadorId) {
         return caixaRepository.findByOperadorIdAndStatus(operadorId, StatusCaixa.ABERTO)
@@ -101,6 +120,7 @@ public class CaixaService {
     }
 
     private CaixaResponse responder(Caixa caixa) {
-        return CaixaResponse.de(caixa, esperado(caixa));
+        // Depois de fechado, o esperado é o que foi conferido
+        return CaixaResponse.de(caixa, caixa.aberto() ? esperado(caixa) : caixa.getEsperado());
     }
 }
