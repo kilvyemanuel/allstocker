@@ -25,6 +25,9 @@ describe('ComprasPage', () => {
         fireEvent.change(screen.getByLabelText('Quantidade'), { target: { value: '10' } })
         fireEvent.change(screen.getByLabelText('Custo unitário'), { target: { value: '2.5' } })
 
+        fireEvent.change(screen.getByLabelText('Parcelas'), { target: { value: '2' } })
+        fireEvent.change(screen.getByLabelText('Primeiro vencimento'), { target: { value: '2026-02-10' } })
+
         expect(screen.getByText(/Total:/).textContent).toContain('25,00')
 
         fireEvent.click(screen.getByRole('button', { name: 'Registrar compra' }))
@@ -32,7 +35,11 @@ describe('ComprasPage', () => {
         await waitFor(() => expect(registrarCompra).toHaveBeenCalledWith({
             fornecedorId: 'f1',
             data: '2026-01-10',
-            itens: [{ produtoId: 'p1', quantidade: 10, custoUnitario: 2.5 }]
+            itens: [{ produtoId: 'p1', quantidade: 10, custoUnitario: 2.5 }],
+            parcelas: [
+                { vencimento: '2026-02-10', valor: 12.5 },
+                { vencimento: '2026-03-10', valor: 12.5 }
+            ]
         }))
     })
 })

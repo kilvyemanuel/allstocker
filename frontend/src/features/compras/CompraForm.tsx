@@ -4,7 +4,8 @@ import { listarFornecedoresAtivos, listarProdutosAtivos, registrarCompra } from 
 import type { Produto } from '../../api/catalogo'
 import type { Parceiro } from '../../api/parceiros'
 import { botao, botaoSecundario, campo } from '../../components/estilos'
-import { moeda } from './formatos'
+import { dataBr, moeda } from './formatos'
+import { gerarParcelas, somarMeses, totalEmCentavos } from './parcelas'
 
 let proximaChave = 0
 const itemVazio = () => ({ chave: proximaChave++, produtoId: '', quantidade: '', custoUnitario: '' })
@@ -17,6 +18,8 @@ export default function CompraForm({ aoSalvar }: { aoSalvar: () => void }) {
     const [fornecedorId, setFornecedorId] = useState('')
     const [data, setData] = useState(hoje)
     const [itens, setItens] = useState(() => [itemVazio()])
+    const [numeroParcelas, setNumeroParcelas] = useState('1')
+    const [primeiroVencimento, setPrimeiroVencimento] = useState(() => somarMeses(hoje, 1))
     const [erro, setErro] = useState('')
     const [salvando, setSalvando] = useState(false)
 
@@ -29,7 +32,8 @@ export default function CompraForm({ aoSalvar }: { aoSalvar: () => void }) {
             .catch((e: Error) => setErro(e.message))
     }, [])
 
-    const total = itens.reduce((soma, i) => soma + Number(i.quantidade) * Number(i.custoUnitario), 0)
+    const centavos = totalEmCentavos(itens)
+    const parcelas = gerarParcelas(centavos, Number(numeroParcelas), primeiroVencimento)
 
     function alterar(chave: number, mudanca: Partial<ReturnType<typeof itemVazio>>) {
         setItens(itens.map(i => (i.chave === chave ? { ...i, ...mudanca } : i)))
@@ -38,6 +42,11 @@ export default function CompraForm({ aoSalvar }: { aoSalvar: () => void }) {
     async function salvar(evento: FormEvent) {
         evento.preventDefault()
         setErro('')
+
+        if (parcelas.length === 0) {
+            setErro('O total precisa dar ao menos R$ 0,01 por parcela.')
+            return
+        }
         setSalvando(true)
 
         try {
@@ -48,7 +57,8 @@ export default function CompraForm({ aoSalvar }: { aoSalvar: () => void }) {
                     produtoId: i.produtoId,
                     quantidade: Number(i.quantidade),
                     custoUnitario: Number(i.custoUnitario)
-                }))
+                })),
+                parcelas
             })
             aoSalvar()
         } catch (e) {
@@ -115,7 +125,34 @@ export default function CompraForm({ aoSalvar }: { aoSalvar: () => void }) {
                 <Plus size={16} /> Adicionar item
             </button>
 
-            <p className="text-right text-lg font-bold">Total: {moeda.format(total)}</p>
+            <p className="text-right text-lg font-bold">Total: {moeda.format(centavos / 100)}</p>
+
+            <fieldset className="rounded-xl border border-gray-200 p-3">
+                <legend className="px-1 text-sm font-semibold text-slate-500">Pagamento ao fornecedor</legend>
+
+                <div className="flex gap-3">
+                    <label className="flex-1 font-semibold">
+                        Parcelas
+                        <select className={campo} value={numeroParcelas} onChange={e => setNumeroParcelas(e.target.value)}>
+                            {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}x</option>)}
+                        </select>
+                    </label>
+                    <label className="flex-1 font-semibold">
+                        Primeiro vencimento
+                        <input type="date" className={campo} value={primeiroVencimento} min={data} required
+                               onChange={e => setPrimeiroVencimento(e.target.value)} />
+                    </label>
+                </div>
+
+                <ul aria-label="Parcelas geradas" className="mt-3 text-sm text-slate-600">
+                    {parcelas.map((p, i) => (
+                        <li key={p.vencimento} className="flex justify-between py-1">
+                            <span>{i + 1}ª · {dataBr(p.vencimento)}</span>
+                            <span>{moeda.format(p.valor)}</span>
+                        </li>
+                    ))}
+                </ul>
+            </fieldset>
 
             {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
 
