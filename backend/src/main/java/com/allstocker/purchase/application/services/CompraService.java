@@ -2,6 +2,8 @@ package com.allstocker.purchase.application.services;
 
 import com.allstocker.catalog.domain.entities.Produto;
 import com.allstocker.catalog.infrastructure.repositories.ProdutoRepository;
+import com.allstocker.finance.application.dtos.ParcelaRequest;
+import com.allstocker.finance.application.services.FinanceiroService;
 import com.allstocker.inventory.application.services.EstoqueService;
 import com.allstocker.inventory.domain.valueobjects.Origem;
 import com.allstocker.partner.domain.entities.Fornecedor;
@@ -39,6 +41,7 @@ public class CompraService {
     private final FornecedorRepository fornecedorRepository;
     private final ProdutoRepository produtoRepository;
     private final EstoqueService estoqueService;
+    private final FinanceiroService financeiroService;
 
     @Transactional
     public CompraResponse registrar(CompraRequest request, UUID usuarioId) {
@@ -120,9 +123,17 @@ public class CompraService {
             total = total.add(item.calcularSubtotal());
         }
 
-        compra.setTotal(total.setScale(2, RoundingMode.HALF_UP));
+        BigDecimal totalCompra = total.setScale(2, RoundingMode.HALF_UP);
+
+        compra.setTotal(totalCompra);
+        validarParcelas(request.parcelas(), totalCompra);
 
         Compra compraSalva = compraRepository.save(compra);
+
+        financeiroService.gerarTitulosCompra(
+                compraSalva,
+                request.parcelas()
+        );
 
         for (ItemCompraRequest itemRequest : itensOrdenados) {
             estoqueService.movimentar(
@@ -197,5 +208,20 @@ public class CompraService {
                 compra.getStatus(),
                 itens
         );
+    }
+
+    private void validarParcelas(
+            List<ParcelaRequest> parcelas,
+            BigDecimal totalCompra
+    ) {
+        BigDecimal somaParcelas = parcelas.stream()
+                .map(ParcelaRequest::valor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (somaParcelas.compareTo(totalCompra) != 0) {
+            throw new RegraDeNegocioException(
+                    "A soma das parcelas deve ser igual ao total da compra"
+            );
+        }
     }
 }
