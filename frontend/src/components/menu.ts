@@ -1,6 +1,7 @@
-import { Package, Tags, Users, Truck, UserCog, ShoppingCart, type LucideIcon } from 'lucide-react'
+import { Package, Tags, Users, Truck, UserCog, ShoppingCart, Wallet, type LucideIcon } from 'lucide-react'
 import {
     podeAcessar,
+    perfisCaixa,
     perfisClientes,
     perfisCompras,
     perfisFornecedores
@@ -62,6 +63,18 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
                 icone: ShoppingCart,
                 descricao: 'Registre compras e entradas no estoque.',
                 perfisPermitidos: perfisCompras
+            }
+        ],
+    },
+    {
+        grupo: 'Financeiro',
+        itens: [
+            {
+                para: '/caixa',
+                texto: 'Caixa',
+                icone: Wallet,
+                descricao: 'Abra o caixa e registre suprimentos e sangrias.',
+                perfisPermitidos: perfisCaixa
             }
         ],
     },
