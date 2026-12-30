@@ -1,11 +1,13 @@
-import { Package, Tags, Users, Truck, UserCog, ShoppingCart, Wallet, FileText, type LucideIcon } from 'lucide-react'
+import { Package, Tags, Users, Truck, UserCog, ShoppingCart, Wallet, FileText, ReceiptText, type LucideIcon } from 'lucide-react'
+
 import {
     podeAcessar,
     perfisCaixa,
     perfisClientes,
     perfisCompras,
     perfisFornecedores,
-    perfisOrcamentos
+    perfisOrcamentos,
+    perfisVendas
 } from '../auth/permissoes'
 
 type ItemMenu = {
@@ -71,10 +73,17 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
         grupo: 'Vendas',
         itens: [
             {
+                para: '/vendas/nova',
+                texto: 'Nova venda',
+                icone: ReceiptText,
+                descricao: 'Venda com leitor de código de barras, desconto e pagamentos.',
+                perfisPermitidos: perfisVendas
+            },
+            {
                 para: '/orcamentos',
                 texto: 'Orçamentos',
                 icone: FileText,
-                descricao: 'Consulte, edite e converta orçamentos em vendas.',
+                descricao: 'Crie, consulte, edite, cancele e converta orçamentos em vendas.',
                 perfisPermitidos: perfisOrcamentos
             }
         ],

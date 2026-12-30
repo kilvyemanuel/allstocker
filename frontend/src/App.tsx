@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router'
 import ProtectedRoute from './auth/ProtectedRoute'
 import AdminRoute from './auth/AdminRoute'
 import PerfilRoute from './auth/PerfilRoute'
-import { perfisCaixa, perfisClientes, perfisCompras, perfisFornecedores, perfisOrcamentos } from './auth/permissoes'
+import { perfisCaixa, perfisClientes, perfisCompras, perfisFornecedores, perfisOrcamentos, perfisVendas } from './auth/permissoes'
 
 import Layout from './components/Layout'
 import LoginPage from './features/auth/LoginPage'
@@ -13,6 +13,7 @@ import ClientesPage from './features/clientes/ClientesPage'
 import FornecedoresPage from './features/fornecedores/FornecedoresPage'
 import ComprasPage from './features/compras/ComprasPage'
 import UsuariosPage from './features/usuarios/UsuariosPage'
+import NovaVendaPage from './features/vendas/NovaVendaPage'
 import CaixaPage from './features/caixa/CaixaPage'
 import OrcamentosPage from './features/orcamentos/OrcamentoPage'
 
@@ -38,6 +39,10 @@ export default function App() {
 
                     <Route element={<PerfilRoute permitidos={perfisCompras} />}>
                         <Route path="/compras" element={<ComprasPage />} />
+                    </Route>
+
+                    <Route element={<PerfilRoute permitidos={perfisVendas} />}>
+                        <Route path="/vendas/nova" element={<NovaVendaPage />} />
                     </Route>
 
                     <Route element={<PerfilRoute permitidos={perfisCaixa} />}>

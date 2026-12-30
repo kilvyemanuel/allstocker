@@ -4,6 +4,8 @@ export const perfisFornecedores = ['ESTOQUISTA', 'FINANCEIRO']
 
 export const perfisCompras = ['ESTOQUISTA']
 
+export const perfisVendas = ['VENDEDOR', 'CAIXA']
+
 export const perfisCaixa = ['CAIXA', 'FINANCEIRO']
 
 export const perfisOrcamentos = ['VENDEDOR', 'CAIXA']
