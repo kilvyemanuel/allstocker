@@ -2,6 +2,8 @@ package com.allstocker.purchase.application.services;
 
 import com.allstocker.catalog.domain.entities.Produto;
 import com.allstocker.catalog.infrastructure.repositories.ProdutoRepository;
+import com.allstocker.finance.application.dtos.ParcelaRequest;
+import com.allstocker.finance.application.services.FinanceiroService;
 import com.allstocker.inventory.application.services.EstoqueService;
 import com.allstocker.inventory.domain.valueobjects.Origem;
 import com.allstocker.partner.domain.entities.Fornecedor;
@@ -26,6 +28,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -43,6 +46,7 @@ class CompraServiceTest {
     @Mock private FornecedorRepository fornecedorRepository;
     @Mock private ProdutoRepository produtoRepository;
     @Mock private EstoqueService estoqueService;
+    @Mock private FinanceiroService financeiroService;
 
     @InjectMocks
     private CompraService service;
@@ -69,6 +73,7 @@ class CompraServiceTest {
         assertEquals(1, compra.getItens().size());
         assertEquals(new BigDecimal("70.00"), compra.getTotal());
 
+        verify(financeiroService).gerarTitulosCompra(compra, request.parcelas());
         verify(produto).setCustoMedio(new BigDecimal("6.0000"));
         verify(estoqueService).movimentar(
                 eq(produtoId),
@@ -137,6 +142,27 @@ class CompraServiceTest {
     }
 
     @Test
+    void deveRecusarParcelasCujaSomaNaoBateComTotalDaCompra() {
+        UUID produtoId = UUID.randomUUID();
+        fornecedor(true);
+        produto(produtoId, "0", "0", true);
+        CompraRequest request = new CompraRequest(
+                fornecedorId,
+                LocalDate.of(2026, 12, 27),
+                List.of(item(produtoId, "2", "5")),
+                List.of(parcela("9.00"))
+        );
+
+        assertThrows(
+                RegraDeNegocioException.class,
+                () -> service.registrar(request, usuarioId)
+        );
+
+        verify(compraRepository, never()).save(any(Compra.class));
+        verifyNoInteractions(estoqueService, financeiroService);
+    }
+
+    @Test
     void deveFalharQuandoFornecedorNaoExiste() {
         CompraRequest request = request();
         when(fornecedorRepository.findById(fornecedorId))
@@ -147,7 +173,7 @@ class CompraServiceTest {
                 () -> service.registrar(request, usuarioId)
         );
 
-        verifyNoInteractions(produtoRepository, compraRepository, estoqueService);
+        verifyNoInteractions(produtoRepository, compraRepository, estoqueService, financeiroService);
     }
 
     @Test
@@ -159,7 +185,7 @@ class CompraServiceTest {
                 () -> service.registrar(request(), usuarioId)
         );
 
-        verifyNoInteractions(produtoRepository, compraRepository, estoqueService);
+        verifyNoInteractions(produtoRepository, compraRepository, estoqueService, financeiroService);
     }
 
     @Test
@@ -179,7 +205,7 @@ class CompraServiceTest {
         );
 
         verify(compraRepository, never()).save(any(Compra.class));
-        verifyNoInteractions(estoqueService);
+        verifyNoInteractions(estoqueService, financeiroService);
     }
 
     @Test
@@ -197,7 +223,7 @@ class CompraServiceTest {
         );
 
         verify(compraRepository, never()).save(any(Compra.class));
-        verifyNoInteractions(estoqueService);
+        verifyNoInteractions(estoqueService, financeiroService);
     }
 
     @Test
@@ -215,7 +241,7 @@ class CompraServiceTest {
         );
 
         verify(compraRepository, never()).save(any(Compra.class));
-        verifyNoInteractions(estoqueService);
+        verifyNoInteractions(estoqueService, financeiroService);
     }
 
     @Test
@@ -289,12 +315,23 @@ class CompraServiceTest {
         );
     }
 
+    /** Uma parcela única com o total dos itens. */
     private CompraRequest request(ItemCompraRequest... itens) {
+        BigDecimal total = List.of(itens).stream()
+                .map(i -> i.quantidade().multiply(i.custoUnitario()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+
         return new CompraRequest(
                 fornecedorId,
                 LocalDate.of(2026, 12, 27),
-                List.of(itens)
+                List.of(itens),
+                List.of(parcela(total.toPlainString()))
         );
+    }
+
+    private ParcelaRequest parcela(String valor) {
+        return new ParcelaRequest(LocalDate.of(2027, 1, 27), new BigDecimal(valor));
     }
 
     private void salvarComId() {

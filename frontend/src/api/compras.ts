@@ -21,6 +21,7 @@ export type NovaCompra = {
     fornecedorId: string
     data: string
     itens: { produtoId: string; quantidade: number; custoUnitario: number }[]
+    parcelas: { vencimento: string; valor: number }[]
 }
 
 export const listarCompras = (pagina: number) =>

@@ -3,6 +3,8 @@ package com.allstocker.finance.domain.entities;
 import com.allstocker.finance.domain.enums.StatusTitulo;
 import com.allstocker.finance.domain.enums.TipoTitulo;
 import com.allstocker.partner.domain.entities.Cliente;
+import com.allstocker.partner.domain.entities.Fornecedor;
+import com.allstocker.purchase.domain.entities.Compra;
 import com.allstocker.sales.domain.entities.Venda;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -35,6 +37,10 @@ public class Titulo {
     private Cliente cliente;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "compra_id")
+    private Compra compra;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venda_id")
     private Venda venda;
 
@@ -54,11 +60,33 @@ public class Titulo {
     @Column(nullable = false, length = 9)
     private StatusTitulo status;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fornecedor_id")
+    private Fornecedor fornecedor;
+
     public static Titulo aReceber(Venda venda, int parcela, BigDecimal valor, LocalDate vencimento) {
         var titulo = new Titulo();
         titulo.tipo = TipoTitulo.RECEBER;
         titulo.cliente = venda.getCliente();
         titulo.venda = venda;
+        titulo.parcela = parcela;
+        titulo.valor = valor;
+        titulo.saldoAberto = valor;
+        titulo.vencimento = vencimento;
+        titulo.status = StatusTitulo.ABERTO;
+        return titulo;
+    }
+
+    public static Titulo aPagar(
+            Compra compra,
+            int parcela,
+            BigDecimal valor,
+            LocalDate vencimento
+    ) {
+        var titulo = new Titulo();
+        titulo.tipo = TipoTitulo.PAGAR;
+        titulo.fornecedor = compra.getFornecedor();
+        titulo.compra = compra;
         titulo.parcela = parcela;
         titulo.valor = valor;
         titulo.saldoAberto = valor;
