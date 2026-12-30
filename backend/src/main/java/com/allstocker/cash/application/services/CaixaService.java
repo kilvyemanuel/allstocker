@@ -88,6 +88,45 @@ public class CaixaService {
                 MovimentoCaixa.daVenda(caixa, vendaId, forma, valor, clock.instant()));
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Caixa travarCaixaParaBaixa(
+            UUID caixaId,
+            UUID usuarioId,
+            boolean admin
+    ) {
+        Caixa caixa = permitido(
+                caixaRepository.findByIdForUpdate(caixaId),
+                usuarioId,
+                admin
+        );
+
+        if (!caixa.aberto()) {
+            throw new ConflitoException("O caixa está fechado");
+        }
+
+        return caixa;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarBaixaTitulo(
+            Caixa caixa,
+            UUID baixaTituloId,
+            TipoMovimentoCaixa tipo,
+            FormaPagamento forma,
+            BigDecimal valor
+    ) {
+        movimentoRepository.save(
+                MovimentoCaixa.daBaixaTitulo(
+                        caixa,
+                        baixaTituloId,
+                        tipo,
+                        forma,
+                        valor,
+                        clock.instant()
+                )
+        );
+    }
+
     // Caixa de outro operador responde como inexistente
     private Caixa permitido(Optional<Caixa> caixa, UUID usuarioId, boolean veTodos) {
         return caixa

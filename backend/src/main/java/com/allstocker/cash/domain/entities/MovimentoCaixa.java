@@ -68,4 +68,19 @@ public class MovimentoCaixa {
         movimento.origemId = vendaId;
         return movimento;
     }
+
+    public static MovimentoCaixa daBaixaTitulo(
+            Caixa caixa,
+            UUID baixaTituloId,
+            TipoMovimentoCaixa tipo,
+            FormaPagamento forma,
+            BigDecimal valor,
+            Instant agora
+    ) {
+        var movimento = emDinheiro(caixa, tipo, valor, agora);
+        movimento.forma = forma;
+        movimento.origemTipo = "BAIXA_TITULO";
+        movimento.origemId = baixaTituloId;
+        return movimento;
+    }
 }
