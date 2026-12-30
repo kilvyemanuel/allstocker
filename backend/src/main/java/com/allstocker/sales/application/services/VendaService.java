@@ -1,5 +1,8 @@
 package com.allstocker.sales.application.services;
 
+import java.util.Comparator;
+import com.allstocker.shared.exception.ConflitoException;
+import com.allstocker.sales.domain.entities.ItemVenda;
 import com.allstocker.finance.application.services.FinanceiroService;
 import java.util.stream.Stream;
 import com.allstocker.auth.infrastructure.repositories.UsuarioRepository;
@@ -94,6 +97,31 @@ public class VendaService {
                 caixaService.registrarVenda(caixa, venda.getId(), p.forma(), p.valor()));
         financeiroService.gerarParcelas(venda, parcelas);
 
+        return VendaResponse.de(venda);
+    }
+
+    public VendaResponse cancelar(UUID id, UUID usuarioId) {
+        var venda = vendaRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NaoEncontradoException("Venda não encontrada"));
+        if (!venda.confirmada())
+            throw new ConflitoException("A venda já está cancelada");
+
+        // Ordem das travas: títulos, produtos e caixa
+        financeiroService.cancelarParcelas(venda);
+
+        var origem = new Origem("VENDA", venda.getId(), usuarioId, null);
+        venda.getItens().stream()
+                .sorted(Comparator.comparing((ItemVenda i) -> i.getProduto().getId()))
+                .forEach(i -> estoqueService.movimentar(i.getProduto().getId(), i.getQuantidade(), origem));
+
+        // A devolução sai do caixa aberto de quem cancela, não do caixa original
+        if (!venda.getPagamentos().isEmpty()) {
+            var caixa = caixaService.travarCaixaAberto(usuarioId);
+            venda.getPagamentos().forEach(p ->
+                    caixaService.registrarDevolucao(caixa, venda.getId(), p.getForma(), p.getValor()));
+        }
+
+        venda.cancelar();
         return VendaResponse.de(venda);
     }
 
