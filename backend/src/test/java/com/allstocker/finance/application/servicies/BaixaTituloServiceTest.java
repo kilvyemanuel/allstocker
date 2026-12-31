@@ -1,10 +1,11 @@
-package com.allstocker.finance.application.services;
+package com.allstocker.finance.application.servicies;
 
 import com.allstocker.cash.application.services.CaixaService;
 import com.allstocker.cash.domain.entities.Caixa;
 import com.allstocker.cash.domain.enums.FormaPagamento;
 import com.allstocker.cash.domain.enums.TipoMovimentoCaixa;
 import com.allstocker.finance.application.dtos.BaixaTituloRequest;
+import com.allstocker.finance.application.services.FinanceiroService;
 import com.allstocker.finance.domain.entities.BaixaTitulo;
 import com.allstocker.finance.domain.entities.Titulo;
 import com.allstocker.finance.domain.enums.StatusTitulo;
@@ -51,9 +52,10 @@ class BaixaTituloServiceTest {
 
     @BeforeEach
     void configurarRelogio() {
-        when(clock.instant()).thenReturn(Instant.parse("2030-01-15T12:00:00Z"));
+        lenient().when(clock.instant())
+                .thenReturn(Instant.parse("2030-01-15T12:00:00Z"));
 
-        when(baixaTituloRepository.save(any(BaixaTitulo.class)))
+        lenient().when(baixaTituloRepository.save(any(BaixaTitulo.class)))
                 .thenAnswer(invocacao -> {
                     BaixaTitulo baixa = invocacao.getArgument(0);
                     ReflectionTestUtils.setField(baixa, "id", UUID.randomUUID());
@@ -110,7 +112,7 @@ class BaixaTituloServiceTest {
                 tituloId, request, usuarioId, false
         );
 
-        assertEquals(BigDecimal.ZERO, response.saldoAberto());
+        assertEquals(0, response.saldoAberto().compareTo(BigDecimal.ZERO));
         assertEquals(StatusTitulo.PAGO, response.statusTitulo());
     }
 
