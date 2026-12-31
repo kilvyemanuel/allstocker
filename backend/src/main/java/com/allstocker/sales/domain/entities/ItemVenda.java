@@ -41,11 +41,11 @@ public class ItemVenda {
     @Column(name = "custo_unitario", nullable = false)
     private BigDecimal custoUnitario;
 
-    ItemVenda(Venda venda, Produto produto, BigDecimal quantidade) {
+    ItemVenda(Venda venda, Produto produto, BigDecimal quantidade, BigDecimal precoUnitario) {
         this.venda = venda;
         this.produto = produto;
         this.quantidade = quantidade;
-        this.precoUnitario = produto.getPrecoVenda();
+        this.precoUnitario = precoUnitario;
         this.custoUnitario = produto.getCustoMedio();
     }
 

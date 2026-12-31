@@ -6,14 +6,20 @@ import {
     UserCog,
     Warehouse,
     ShoppingCart,
+    Wallet,
+    FileText,
+    ReceiptText,
     type LucideIcon
 } from 'lucide-react'
 
 import {
     podeAcessar,
+    perfisCaixa,
     perfisClientes,
     perfisFornecedores,
     perfisCompras,
+    perfisOrcamentos,
+    perfisVendas,
     perfisEstoque
 } from '../auth/permissoes'
 
@@ -81,6 +87,37 @@ export const menu: { grupo: string; itens: ItemMenu[] }[] = [
                 descricao: 'Registre compras e entradas no estoque.',
                 perfisPermitidos: perfisCompras,
             },
+        ],
+    },
+    {
+        grupo: 'Vendas',
+        itens: [
+            {
+                para: '/vendas/nova',
+                texto: 'Nova venda',
+                icone: ReceiptText,
+                descricao: 'Venda com leitor de código de barras, desconto e pagamentos.',
+                perfisPermitidos: perfisVendas
+            },
+            {
+                para: '/orcamentos',
+                texto: 'Orçamentos',
+                icone: FileText,
+                descricao: 'Crie, consulte, edite, cancele e converta orçamentos em vendas.',
+                perfisPermitidos: perfisOrcamentos
+            }
+        ],
+    },
+    {
+        grupo: 'Financeiro',
+        itens: [
+            {
+                para: '/caixa',
+                texto: 'Caixa',
+                icone: Wallet,
+                descricao: 'Abra o caixa e registre suprimentos e sangrias.',
+                perfisPermitidos: perfisCaixa
+            }
         ],
     },
 ]

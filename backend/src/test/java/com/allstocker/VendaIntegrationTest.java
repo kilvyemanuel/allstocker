@@ -1,5 +1,9 @@
 package com.allstocker;
 
+import com.allstocker.finance.infrastructure.repositories.TituloRepository;
+import com.allstocker.partner.domain.entities.Cliente;
+import com.allstocker.partner.infrastructure.repositories.ClienteRepository;
+import java.time.LocalDate;
 import com.allstocker.auth.domain.entities.Usuario;
 import com.allstocker.auth.domain.enums.Perfil;
 import com.allstocker.auth.infrastructure.repositories.RefreshTokenRepository;
@@ -47,6 +51,8 @@ class VendaIntegrationTest {
     @Autowired CaixaRepository caixaRepository;
     @Autowired MovimentoCaixaRepository movimentoCaixaRepository;
     @Autowired VendaRepository vendaRepository;
+    @Autowired TituloRepository tituloRepository;
+    @Autowired ClienteRepository clienteRepository;
 
     private MockMvc mvc;
     private Usuario operador;
@@ -71,7 +77,9 @@ class VendaIntegrationTest {
     @AfterEach
     void limpar() {
         movimentoCaixaRepository.deleteAll();
+        tituloRepository.deleteAll();
         vendaRepository.deleteAll();
+        clienteRepository.deleteAll();
         movimentacaoRepository.deleteAll();
         caixaRepository.deleteAll();
         produtoRepository.deleteAll();
@@ -138,7 +146,86 @@ class VendaIntegrationTest {
                 .andExpect(jsonPath("$.itens[0].nome").value("Caneta"));
     }
 
+    @Test
+    void parcelasSomamExatamenteOValorAPrazo() throws Exception {
+        precoCem();
+
+        venderAPrazo("VENDEDOR", novoCliente().getId(), "[]", "33.33", "33.33", "33.34")
+                .andExpect(status().isCreated());
+
+        assertThat(tituloRepository.findAll()).hasSize(3);
+        assertThat(tituloRepository.findAll().stream()
+                .map(t -> t.getValor()).reduce(BigDecimal.ZERO, BigDecimal::add))
+                .isEqualByComparingTo("100");
+        assertThat(movimentoCaixaRepository.count()).isZero();
+    }
+
+    @Test
+    void parcelasQueNaoFechamRetornam422() throws Exception {
+        precoCem();
+
+        venderAPrazo("VENDEDOR", novoCliente().getId(), "[]", "33.33", "33.33", "33.33")
+                .andExpect(status().is(422));
+
+        nadaGravado();
+        assertThat(tituloRepository.count()).isZero();
+    }
+
+    @Test
+    void vendaAPrazoSemClienteRetorna422() throws Exception {
+        precoCem();
+
+        venderAPrazo("VENDEDOR", null, "[]", "100").andExpect(status().is(422));
+
+        nadaGravado();
+    }
+
+    @Test
+    void entradaVaiParaOCaixaERestanteViraTitulo() throws Exception {
+        precoCem();
+        abrirCaixa();
+
+        venderAPrazo("CAIXA", novoCliente().getId(),
+                "[{\"forma\":\"DINHEIRO\",\"valor\":40}]", "60")
+                .andExpect(status().isCreated());
+
+        assertThat(movimentoCaixaRepository.count()).isEqualTo(1);
+        assertThat(tituloRepository.findAll().getFirst().getValor()).isEqualByComparingTo("60");
+    }
+
     // ---------- apoio ----------
+
+    private void precoCem() {
+        produto.setPrecoVenda(BigDecimal.valueOf(100));
+        produto = produtoRepository.save(produto);
+    }
+
+    private Cliente novoCliente() {
+        var cliente = new Cliente();
+        cliente.setNome("Maria");
+        cliente.setDocumento("12345678901");
+        cliente.setTelefone("79999999999");
+        cliente.setEmail("maria@teste.com");
+        return clienteRepository.save(cliente);
+    }
+
+    private ResultActions venderAPrazo(String perfil, Object clienteId, String pagamentos,
+                                       String... valores) throws Exception {
+        var parcelas = new StringBuilder();
+        for (int i = 0; i < valores.length; i++) {
+            if (i > 0) parcelas.append(',');
+            parcelas.append("{\"vencimento\":\"%s\",\"valor\":%s}"
+                    .formatted(LocalDate.now().plusMonths(i + 1), valores[i]));
+        }
+        var cliente = clienteId == null ? "null" : "\"" + clienteId + "\"";
+
+        return mvc.perform(post("/vendas").with(como(perfil))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"clienteId":%s,"itens":[{"produtoId":"%s","quantidade":1}],
+                         "pagamentos":%s,"parcelas":[%s]}
+                        """.formatted(cliente, produto.getId(), pagamentos, parcelas)));
+    }
 
     private void abrirCaixa() {
         caixaRepository.save(Caixa.abrir(operador, BigDecimal.ZERO, Instant.now()));
