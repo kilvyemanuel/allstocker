@@ -36,4 +36,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, UUID> {
     @Override
     @EntityGraph(attributePaths = "categoria")
     Page<Produto> findAll(Pageable pageable);
+
+    @Query("select count(p) from Produto p where p.ativo = true and p.saldo < p.estoqueMinimo")
+    long contarEstoqueBaixo();
 }

@@ -24,4 +24,8 @@ public interface CaixaRepository extends JpaRepository<Caixa, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Caixa> findByOperadorIdAndStatus(UUID operadorId, StatusCaixa status);
+
+    // Sem bloqueio: o painel só lê, em transação somente leitura
+    @Query("select c from Caixa c where c.operador.id = :operadorId and c.status = :status")
+    Optional<Caixa> consultarPorOperador(@Param("operadorId") UUID operadorId, @Param("status") StatusCaixa status);
 }
