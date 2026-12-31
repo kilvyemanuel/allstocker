@@ -6,6 +6,8 @@ import com.allstocker.partner.domain.entities.Cliente;
 import com.allstocker.partner.domain.entities.Fornecedor;
 import com.allstocker.purchase.domain.entities.Compra;
 import com.allstocker.sales.domain.entities.Venda;
+import com.allstocker.shared.exception.ConflitoException;
+import com.allstocker.shared.exception.RegraDeNegocioException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
@@ -93,5 +95,30 @@ public class Titulo {
         titulo.vencimento = vencimento;
         titulo.status = StatusTitulo.ABERTO;
         return titulo;
+    }
+
+    public void aplicarBaixa(BigDecimal valor) {
+        if (status == StatusTitulo.CANCELADO || status == StatusTitulo.PAGO) {
+            throw new ConflitoException(
+                    "Não é possível baixar um título cancelado ou pago"
+            );
+        }
+
+        if (valor == null || valor.signum() <= 0) {
+            throw new RegraDeNegocioException(
+                    "O valor da baixa deve ser maior que zero"
+            );
+        }
+
+        if (valor.compareTo(saldoAberto) > 0) {
+            throw new RegraDeNegocioException(
+                    "O valor da baixa não pode ser maior que o saldo em aberto"
+            );
+        }
+
+        saldoAberto = saldoAberto.subtract(valor);
+        status = saldoAberto.signum() == 0
+                ? StatusTitulo.PAGO
+                : StatusTitulo.PARCIAL;
     }
 }
