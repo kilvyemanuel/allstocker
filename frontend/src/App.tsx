@@ -28,7 +28,6 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
                 <Route element={<Layout />}>
-
                     <Route path="/" element={<HomePage />} />
                     <Route path="/produtos" element={<ProdutosPage />} />
                     <Route path="/categorias" element={<CategoriasPage />} />
@@ -45,14 +44,13 @@ export default function App() {
                         <Route path="/compras" element={<ComprasPage />} />
                     </Route>
 
-                    <Route element={<AdminRoute />}>
-                        <Route path="/usuarios" element={<UsuariosPage />} />
-                    </Route>
-
                     <Route element={<PerfilRoute permitidos={perfisEstoque} />}>
                         <Route path="/estoque" element={<EstoquePage />} />
                     </Route>
 
+                    <Route element={<AdminRoute />}>
+                        <Route path="/usuarios" element={<UsuariosPage />} />
+                    </Route>
                 </Route>
             </Route>
         </Routes>
