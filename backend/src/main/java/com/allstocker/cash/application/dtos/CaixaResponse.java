@@ -13,11 +13,16 @@ public record CaixaResponse(
         StatusCaixa status,
         Instant abertoEm,
         BigDecimal saldoInicial,
-        BigDecimal esperado
+        BigDecimal esperado,
+        Instant fechadoEm,
+        BigDecimal contado,
+        BigDecimal diferenca,
+        String justificativa
 ) {
     public static CaixaResponse de(Caixa caixa, BigDecimal esperado) {
         return new CaixaResponse(caixa.getId(), caixa.getOperador().getId(),
                 caixa.getStatus(), caixa.getAbertoEm(),
-                caixa.getSaldoInicial(), esperado);
+                caixa.getSaldoInicial(), esperado, caixa.getFechadoEm(),
+                caixa.getContado(), caixa.getDiferenca(), caixa.getJustificativa());
     }
 }

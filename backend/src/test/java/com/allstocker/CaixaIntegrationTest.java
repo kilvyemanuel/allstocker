@@ -135,6 +135,49 @@ class CaixaIntegrationTest {
                 .andExpect(jsonPath("$.page.totalElements").value(1));
     }
 
+    @Test
+    void fechamentoSemDiferencaDispensaJustificativa() throws Exception {
+        abrir("100");
+        var id = caixaId();
+        movimentar(id, "SANGRIA", "30");
+
+        fechar(id, "{\"contado\":70}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FECHADO"))
+                .andExpect(jsonPath("$.esperado").value(70.0))
+                .andExpect(jsonPath("$.diferenca").value(0.0));
+    }
+
+    @Test
+    void diferencaExigeJustificativa() throws Exception {
+        abrir("100");
+        var id = caixaId();
+
+        fechar(id, "{\"contado\":90}").andExpect(status().is(422));
+        fechar(id, "{\"contado\":90,\"justificativa\":\" \"}").andExpect(status().is(422));
+        fechar(id, "{\"contado\":90,\"justificativa\":\"Troco errado\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.diferenca").value(-10.0))
+                .andExpect(jsonPath("$.justificativa").value("Troco errado"));
+    }
+
+    @Test
+    void caixaFechadoNaoAceitaMovimentoNemNovoFechamento() throws Exception {
+        abrir("10");
+        var id = caixaId();
+        fechar(id, "{\"contado\":10}").andExpect(status().isOk());
+
+        movimentar(id, "SUPRIMENTO", "5").andExpect(status().isConflict());
+        fechar(id, "{\"contado\":10}").andExpect(status().isConflict());
+        abrir("20").andExpect(status().isCreated());
+    }
+
+    private ResultActions fechar(UUID id, String corpo) throws Exception {
+        return mvc.perform(post("/caixas/{id}/fechar", id).with(como(operador.getId(), "CAIXA"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpo));
+    }
+
     private ResultActions abrir(String saldo) throws Exception {
         return mvc.perform(post("/caixas/abrir").with(como(operador.getId(), "CAIXA"))
                 .contentType(MediaType.APPLICATION_JSON)
