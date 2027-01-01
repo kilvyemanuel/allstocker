@@ -2,6 +2,8 @@ export const perfisClientes = ['VENDEDOR', 'CAIXA']
 
 export const perfisFornecedores = ['ESTOQUISTA', 'FINANCEIRO']
 
+export const perfisEstoque = ['ESTOQUISTA']
+
 export const perfisCompras = ['ESTOQUISTA']
 
 export const perfisVendas = ['VENDEDOR', 'CAIXA']

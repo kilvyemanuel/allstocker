@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+
 import {
     podeAcessar,
     perfisClientes,
-    perfisFornecedores
+    perfisFornecedores,
+    perfisEstoque
 } from './permissoes'
 
 describe('Permissões de acesso', () => {
@@ -29,6 +31,15 @@ describe('Permissões de acesso', () => {
     it('nega acesso quando o perfil ainda não foi identificado', () => {
         expect(podeAcessar(undefined, perfisClientes)).toBe(false)
         expect(podeAcessar(undefined, perfisFornecedores)).toBe(false)
+    })
+
+    it('restringe o estoque ao administrador e estoquista', () => {
+        expect(podeAcessar('ADMIN', perfisEstoque)).toBe(true)
+        expect(podeAcessar('ESTOQUISTA', perfisEstoque)).toBe(true)
+
+        for (const perfil of ['VENDEDOR', 'CAIXA', 'FINANCEIRO']) {
+            expect(podeAcessar(perfil, perfisEstoque)).toBe(false)
+        }
     })
 
 })
