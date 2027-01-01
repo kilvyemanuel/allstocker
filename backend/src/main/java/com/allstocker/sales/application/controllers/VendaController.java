@@ -27,7 +27,7 @@ public class VendaController {
 
     @PostMapping
     public ResponseEntity<VendaResponse> confirmar(@Valid @RequestBody VendaRequest req,
-                                                  @AuthenticationPrincipal Jwt jwt) {
+                                                   @AuthenticationPrincipal Jwt jwt) {
         var venda = vendaService.confirmar(req, UUID.fromString(jwt.getSubject()),
                 "ADMIN".equals(jwt.getClaimAsString("perfil")));
 
@@ -43,5 +43,11 @@ public class VendaController {
     @GetMapping("/{vendaId}")
     public VendaResponse buscar(@PathVariable UUID vendaId) {
         return vendaService.buscar(vendaId);
+    }
+
+    @PostMapping("/{vendaId}/cancelar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public VendaResponse cancelar(@PathVariable UUID vendaId, @AuthenticationPrincipal Jwt jwt) {
+        return vendaService.cancelar(vendaId, UUID.fromString(jwt.getSubject()));
     }
 }
