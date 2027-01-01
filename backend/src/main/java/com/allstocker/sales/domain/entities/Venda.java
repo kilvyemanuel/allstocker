@@ -108,6 +108,14 @@ public class Venda {
         this.caixa = caixa;
     }
 
+    public boolean confirmada() {
+        return status == StatusVenda.CONFIRMADA;
+    }
+
+    public void cancelar() {
+        status = StatusVenda.CANCELADA;
+    }
+
     public BigDecimal subtotal() {
         return itens.stream().map(ItemVenda::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
     }

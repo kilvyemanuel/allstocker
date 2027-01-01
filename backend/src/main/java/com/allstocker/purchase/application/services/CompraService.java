@@ -151,6 +151,33 @@ public class CompraService {
         return converter(compraSalva);
     }
 
+    @Transactional
+    public CompraResponse cancelar(UUID id, UUID usuarioId) {
+        Compra compra = compraRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new NaoEncontradoException("Compra não encontrada"));
+
+        if (compra.getStatus() != StatusCompra.CONFIRMADA) {
+            throw new ConflitoException("A compra já está cancelada");
+        }
+
+        financeiroService.cancelarParcelas(compra);
+
+        // Sem saldo suficiente, o estoque recusa e a transação é desfeita
+        // O custo médio não é recalculado nesta versão
+        Origem origem = new Origem("COMPRA", compra.getId(), usuarioId, null);
+        compra.getItens().stream()
+                .sorted(Comparator.comparing((ItemCompra item) -> item.getProduto().getId()))
+                .forEach(item -> estoqueService.movimentar(
+                        item.getProduto().getId(),
+                        item.getQuantidade().negate(),
+                        origem
+                ));
+
+        compra.setStatus(StatusCompra.CANCELADA);
+        return converter(compra);
+    }
+
     @Transactional(readOnly = true)
     public Page<CompraResponse> listar(Pageable pageable) {
         return compraRepository.findAll(pageable)

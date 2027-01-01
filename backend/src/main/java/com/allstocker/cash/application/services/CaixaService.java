@@ -107,6 +107,12 @@ public class CaixaService {
                 MovimentoCaixa.daVenda(caixa, vendaId, forma, valor, clock.instant()));
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarDevolucao(Caixa caixa, UUID vendaId, FormaPagamento forma, BigDecimal valor) {
+        movimentoRepository.save(
+                MovimentoCaixa.devolucao(caixa, vendaId, forma, valor, clock.instant()));
+    }
+
     // Caixa de outro operador responde como inexistente
     private Caixa permitido(Optional<Caixa> caixa, UUID usuarioId, boolean veTodos) {
         return caixa

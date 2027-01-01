@@ -94,4 +94,12 @@ public class Titulo {
         titulo.status = StatusTitulo.ABERTO;
         return titulo;
     }
+
+    public boolean temBaixa() {
+        return saldoAberto.compareTo(valor) != 0;
+    }
+
+    public void cancelar() {
+        status = StatusTitulo.CANCELADO;
+    }
 }

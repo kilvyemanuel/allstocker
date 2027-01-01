@@ -42,4 +42,12 @@ public class CompraController {
         UUID usuarioId = UUID.fromString(jwt.getSubject());
         return compraService.registrar(request, usuarioId);
     }
+
+    @PostMapping("/{id}/cancelar")
+    public CompraResponse cancelar(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return compraService.cancelar(id, UUID.fromString(jwt.getSubject()));
+    }
 }

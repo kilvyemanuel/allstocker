@@ -1,5 +1,9 @@
 package com.allstocker.purchase.infrastructure.repositories;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import com.allstocker.purchase.domain.entities.Compra;
 
 import org.springframework.data.domain.Page;
@@ -20,4 +24,7 @@ public interface CompraRepository
     @Override
     Page<Compra> findAll(Pageable pageable);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Compra c where c.id = :id")
+    Optional<Compra> findByIdForUpdate(@Param("id") UUID id);
 }
